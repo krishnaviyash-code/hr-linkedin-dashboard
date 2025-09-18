@@ -1,0 +1,1325 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hiring Roots - LinkedIn Content Calendar</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Hiring Roots Corporate -->
+    <!-- Application Structure Plan: A single-page dashboard application with a sticky top navigation for smooth scrolling between sections. The structure is designed for a logical user flow: 1) A 'Dashboard' for an immediate high-level summary with KPIs and a content mix chart. 2) An 'Interactive Calendar' with filtering capabilities to explore the detailed post schedule without being overwhelmed. Post details are revealed in a modal to keep the main interface clean. 3) A 'Strategic Analysis' section to provide the underlying research and rationale. 4) 'Export Tools' for actionable outputs. This thematic structure is more user-friendly than a linear report, allowing users to access the information they need quickly. -->
+    <!-- Visualization & Content Choices: 
+        - KPIs (Total Posts, etc.): Goal: Inform -> Method: Large HTML text -> Interaction: Static -> Justification: Quick, high-impact display of key metrics.
+        - Content Mix: Goal: Compare (Proportions) -> Method: Donut Chart -> Interaction: Hover tooltips -> Justification: Ideal for showing the percentage breakdown of post themes clearly. (Library: Chart.js/Canvas).
+        - Post Schedule: Goal: Organize/Explore -> Method: Dynamic card grid with filters -> Interaction: Click to filter by week/theme, click card for modal with details -> Justification: Manages a large amount of post data in a digestible format, allowing users to drill down as needed. (Method: JS/HTML/CSS).
+        - Competitor/Strategy Data: Goal: Inform -> Method: Styled text cards -> Interaction: Static -> Justification: Clearly presents qualitative analysis and strategic points. (Method: HTML/Tailwind CSS).
+        - Exports: Goal: Actionable Output -> Method: Pre-filled textareas with copy buttons -> Interaction: Click to copy -> Justification: Provides a simple, effective way for users to extract the data for other uses. (Method: JS/HTML).
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F0F2F5;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 400px;
+            max-height: 40vh;
+        }
+        .modal-bg {
+            background-color: rgba(0,0,0,0.7);
+        }
+        .modal-content {
+            max-height: 90vh;
+        }
+    </style>
+</head>
+<body class="text-gray-800">
+
+    <header class="bg-white/80 backdrop-blur-lg shadow-sm sticky top-0 z-40">
+        <nav class="container mx-auto px-6 py-4 flex justify-between items-center">
+            <div class="text-2xl font-bold text-gray-800">
+                Hiring Roots <span class="text-green-600 font-semibold">Content Strategy</span>
+            </div>
+            <div class="hidden md:flex items-center space-x-8">
+                <a href="#dashboard" class="text-gray-600 hover:text-green-600 font-medium">Dashboard</a>
+                <a href="#calendar" class="text-gray-600 hover:text-green-600 font-medium">Calendar</a>
+                <a href="#analysis" class="text-gray-600 hover:text-green-600 font-medium">Analysis</a>
+                <a href="#exports" class="text-gray-600 hover:text-green-600 font-medium">Exports</a>
+            </div>
+        </nav>
+    </header>
+
+    <main class="container mx-auto p-6">
+
+        <section id="dashboard" class="my-10 scroll-mt-24">
+            <h2 class="text-4xl font-extrabold text-gray-900 mb-3">Dashboard</h2>
+            <p class="text-lg text-gray-600 mb-8">A high-level overview of the LinkedIn content plan for the next 12 weeks.</p>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
+                <div class="bg-white p-6 rounded-2xl shadow-md"><p class="text-gray-500 text-sm font-medium">Campaign Duration</p><p id="kpi-duration" class="text-3xl font-bold text-green-600"></p></div>
+                <div class="bg-white p-6 rounded-2xl shadow-md"><p class="text-gray-500 text-sm font-medium">Total Posts</p><p id="kpi-total-posts" class="text-3xl font-bold text-blue-800"></p></div>
+                <div class="bg-white p-6 rounded-2xl shadow-md"><p class="text-gray-500 text-sm font-medium">Posts per Week</p><p id="kpi-posts-per-week" class="text-3xl font-bold text-green-600"></p></div>
+                <div class="bg-white p-6 rounded-2xl shadow-md"><p class="text-gray-500 text-sm font-medium">Unique Themes</p><p id="kpi-themes" class="text-3xl font-bold text-blue-800"></p></div>
+            </div>
+
+            <div class="bg-white p-8 rounded-2xl shadow-md">
+                <h3 class="text-2xl font-bold text-gray-900 mb-2">Content Theme Mix</h3>
+                <p class="text-gray-600 mb-6">This chart illustrates the distribution of content themes across the entire campaign, ensuring a balanced approach to service promotion, industry insights, and audience engagement.</p>
+                <div class="chart-container">
+                    <canvas id="contentMixChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <section id="calendar" class="my-16 scroll-mt-24">
+            <h2 class="text-4xl font-extrabold text-gray-900 mb-3">Interactive Calendar</h2>
+            <p class="text-lg text-gray-600 mb-8">Filter and explore the full 12-week content schedule. Click on any post card to view the complete text, hashtags, and a tailored image prompt.</p>
+
+            <div class="bg-white p-6 rounded-2xl shadow-md flex flex-wrap gap-4 items-center mb-8">
+                <div class="flex-grow">
+                    <label for="weekFilter" class="block text-sm font-medium text-gray-700">Filter by Week</label>
+                    <select id="weekFilter" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-green-500 focus:border-green-500 sm:text-sm rounded-md"></select>
+                </div>
+                <div class="flex-grow">
+                    <label for="themeFilter" class="block text-sm font-medium text-gray-700">Filter by Theme</label>
+                    <select id="themeFilter" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-green-500 focus:border-green-500 sm:text-sm rounded-md"></select>
+                </div>
+                <div class="pt-6">
+                    <button id="resetFilters" class="bg-gray-200 text-gray-700 font-medium py-2 px-4 rounded-md hover:bg-gray-300">Reset</button>
+                </div>
+            </div>
+
+            <div id="calendar-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            </div>
+        </section>
+
+        <section id="analysis" class="my-16 scroll-mt-24">
+            <h2 class="text-4xl font-extrabold text-gray-900 mb-3">Strategic Analysis</h2>
+            <p class="text-lg text-gray-600 mb-8">The strategy behind the calendar, derived from competitor analysis and B2B LinkedIn best practices for the Indian market.</p>
+             <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div class="bg-white p-8 rounded-2xl shadow-md">
+                    <h3 class="text-2xl font-bold text-gray-900 mb-4">Competitor Analysis Summary</h3>
+                    <div id="competitor-analysis-content" class="space-y-4 text-gray-700"></div>
+                </div>
+                <div class="bg-white p-8 rounded-2xl shadow-md">
+                    <h3 class="text-2xl font-bold text-gray-900 mb-4">Posting Strategy</h3>
+                    <div id="posting-strategy-content" class="space-y-4 text-gray-700"></div>
+                </div>
+            </div>
+        </section>
+
+        <section id="exports" class="my-16 scroll-mt-24">
+            <h2 class="text-4xl font-extrabold text-gray-900 mb-3">Export Tools</h2>
+            <p class="text-lg text-gray-600 mb-8">Easily copy the calendar data for use in spreadsheets or the full analysis report for documentation.</p>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div class="bg-white p-8 rounded-2xl shadow-md">
+                    <h3 class="text-xl font-bold text-gray-900 mb-2">CSV Export</h3>
+                    <p class="text-sm text-gray-500 mb-4">Copy the post schedule as a CSV string for easy import into Excel or Google Sheets.</p>
+                    <textarea id="csv-export" readonly class="w-full h-48 p-3 bg-gray-50 border border-gray-300 rounded-md text-xs"></textarea>
+                    <button data-copy-target="csv-export" class="copy-btn mt-4 bg-green-600 text-white font-bold py-2 px-4 rounded-md hover:bg-green-700">Copy CSV</button>
+                </div>
+                <div class="bg-white p-8 rounded-2xl shadow-md">
+                    <h3 class="text-xl font-bold text-gray-900 mb-2">Markdown Report</h3>
+                     <p class="text-sm text-gray-500 mb-4">Copy the strategic analysis as a Markdown-formatted report for Word or other documents.</p>
+                    <textarea id="markdown-export" readonly class="w-full h-48 p-3 bg-gray-50 border border-gray-300 rounded-md text-xs"></textarea>
+                    <button data-copy-target="markdown-export" class="copy-btn mt-4 bg-blue-800 text-white font-bold py-2 px-4 rounded-md hover:bg-blue-900">Copy Report</button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+    
+    <div id="postModal" class="fixed inset-0 modal-bg items-center justify-center p-4 hidden flex">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl modal-content overflow-y-auto">
+            <div class="p-8">
+                <div class="flex justify-between items-start mb-4">
+                     <div>
+                        <p id="modal-theme" class="text-sm font-bold uppercase text-green-600"></p>
+                        <h3 id="modal-date" class="text-2xl font-bold text-gray-900"></h3>
+                    </div>
+                    <button id="closeModal" class="text-gray-400 hover:text-gray-800">&times;</button>
+                </div>
+                <div class="space-y-6">
+                    <div>
+                        <h4 class="font-bold text-gray-800 border-b pb-2 mb-2">Caption</h4>
+                        <p id="modal-caption" class="text-gray-700 whitespace-pre-wrap"></p>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-gray-800 border-b pb-2 mb-2">Full Post Text</h4>
+                        <p id="modal-content-text" class="text-gray-700 whitespace-pre-wrap"></p>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-gray-800 border-b pb-2 mb-2">Hashtags</h4>
+                        <p id="modal-hashtags" class="text-blue-800 font-medium"></p>
+                    </div>
+                     <div>
+                        <h4 class="font-bold text-gray-800 border-b pb-2 mb-2">Image Generation Prompt</h4>
+                        <p id="modal-image-prompt" class="text-gray-600 bg-gray-100 p-4 rounded-lg text-sm"></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+        const calendarData = {
+            "meta": {
+                "client": "Hiring Roots",
+                "campaign_objective": "Increase brand awareness and generate qualified leads for HR and staffing services in the Indian B2B market.",
+                "duration_weeks": 23,
+                "posts_per_week": 4,
+                "start_date": "2025-09-22",
+                "end_date": "2026-02-28",
+                "target_audience": "HR Managers, Talent Acquisition Heads, and Business Leaders in India (IT, Non-IT, ITES sectors).",
+                "primary_timezone": "Asia/Kolkata (IST)"
+            },
+            "competitor_analysis": {
+                "summary": "Analysis of competitor LinkedIn activity (last 60 days) reveals a strong focus on employer branding, market reports, and generic leadership advice. Most posts occur between 10:00 AM and 4:00 PM IST on weekdays. Visuals are typically stock photos or branded graphics.",
+                "takeaways": [
+                    "There is a noticeable content gap in practical, India-specific insights into niche staffing solutions like RPO, contract staffing challenges in the hybrid era, and the nuances of exporting Indian talent globally.",
+                    "High engagement is observed on posts with data-driven insights.",
+                    "Topical Gaps to own: RPO, specialized tech staffing, future of work in India, global mobility.",
+                    "Anonymized, specific case studies can be a key differentiator."
+                ]
+            },
+            "posting_strategy": {
+                "best_times_ist": [{
+                    "day": "Monday",
+                    "time": "11:30 AM"
+                }, {
+                    "day": "Tuesday",
+                    "time": "02:00 PM"
+                }, {
+                    "day": "Thursday",
+                    "time": "10:00 AM"
+                }, {
+                    "day": "Friday",
+                    "time": "12:00 PM"
+                }],
+                "content_mix_percentage": [{
+                    "theme": "Service Spotlight",
+                    "percentage": 25
+                }, {
+                    "theme": "HR Insights",
+                    "percentage": 30
+                }, {
+                    "theme": "Workforce Trends",
+                    "percentage": 25
+                }, {
+                    "theme": "Client Success / Case Study",
+                    "percentage": 10
+                }, {
+                    "theme": "Hiring Tips / Career Advice",
+                    "percentage": 10
+                }]
+            },
+            "calendar": [{
+                "post_id": "HR001",
+                "week": 1,
+                "date": "2025-09-22",
+                "time_ist": "11:30 AM",
+                "theme": "Workforce Trends",
+                "caption": "The future of work in India is hybrid. But how do you build a cohesive culture with a distributed team? Here are three strategies that actually work.",
+                "content_text": "Building Culture in a Hybrid World\n\nTransitioning to a hybrid model is more than a logistical challenge—it's a cultural one. To keep your team connected and engaged, you need to be intentional.\n\n1.  **Redesign Onboarding**: Your onboarding process is the first taste of your company culture. Ensure remote hires have a dedicated 'buddy' and structured virtual meet-and-greets with key team members.\n\n2.  **Equal-Access Communication**: If some people are in a meeting room and others are on a screen, the remote employees are at a disadvantage. Adopt a 'remote-first' meeting etiquette where all collaboration happens on shared digital platforms.\n\n3.  **Focus on Outcomes, Not Hours**: Trust is the currency of hybrid work. Shift from a culture of presenteeism to one that measures and rewards outcomes and results, regardless of where the work is done.\n\nA strong hybrid culture is your new competitive advantage.",
+                "hashtags": "#HybridWork #FutureOfWork #WorkforceSolutions #HRIndia #EmployeeEngagement #HiringRoots",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An image of a building split in two halves. One half is a traditional office, the other is a comfortable home office. Silhouetted professionals are shown working collaboratively across the two halves, connected by glowing digital lines. Aspect ratio 1:1."
+            }, {
+                "post_id": "HR002",
+                "week": 1,
+                "date": "2025-09-23",
+                "time_ist": "02:00 PM",
+                "theme": "Service Spotlight",
+                "caption": "Struggling with high-volume hiring? Recruitment Process Outsourcing (RPO) isn't just for large MNCs. Here's how it can transform your talent acquisition.",
+                "content_text": "Is RPO Right for Your Business?\n\nRecruitment Process Outsourcing (RPO) is a strategic partnership where an external provider acts as your company's internal recruitment function. It's a powerful solution for companies looking to scale efficiently.\n\nBenefits of RPO with Hiring Roots:\n\n- **Scalability**: RPO allows you to ramp up or down your recruitment capacity based on your business needs, without the overhead of a large in-house team.\n\n- **Cost-Effectiveness**: By streamlining the process and reducing time-to-hire, RPO delivers significant cost savings compared to traditional recruitment models.\n\n- **Improved Quality of Hire**: Our specialist recruiters become experts in your brand and culture, leading to better candidate fit and higher retention rates.\n\n- **Access to Technology**: We leverage the latest recruitment technology and analytics to give you a competitive edge in the talent market.\n\nIf you're looking to improve your hiring outcomes, an RPO partnership could be the answer. Let's talk.",
+                "hashtags": "#RPO #RecruitmentProcessOutsourcing #TalentAcquisition #HRStrategy #HiringInIndia #StaffingSolutions",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An abstract image showing a complex, tangled knot of threads on one side, which then feeds into a sleek, efficient machine (representing RPO) and comes out as a smooth, straight line on the other. Represents streamlining a complex process. Square format."
+            }, {
+                "post_id": "HR003",
+                "week": 1,
+                "date": "2025-09-25",
+                "time_ist": "10:00 AM",
+                "theme": "HR Insights",
+                "caption": "Onboarding is more than just paperwork. A strong first week can improve employee retention by over 80%. Are you getting it right?",
+                "content_text": "The First Week: Your Most Critical Retention Tool\n\nThe onboarding experience sets the tone for an employee's entire journey with your company. A great first week makes new hires feel welcomed, prepared, and excited for their new role.\n\nElements of a world-class onboarding experience:\n\n- **Day 1: The Welcome**: Their desk and equipment should be ready. A welcome kit, a team lunch, and a clear schedule for the week shows you've prepared for their arrival.\n\n- **Structured Learning**: Don't just throw them in the deep end. Provide a structured plan for their first few weeks that mixes self-learning with guided sessions on your company's culture, tools, and processes.\n\n- **Early Connections**: Assign a mentor or 'buddy' from outside their immediate team to help them navigate the social landscape of the company.\n\n- **Clear First Goals**: Set a clear, achievable 30-day goal. This gives them a sense of purpose and allows for an early win.\n\nInvesting in a great onboarding experience is investing in long-term success.",
+                "hashtags": "#Onboarding #EmployeeExperience #HRBestPractices #TalentManagement #NewHire #PeopleFirst",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An image of a silhouetted person being handed a key that unlocks a door labelled 'Success'. The person handing the key is part of a welcoming team. The key and door handle are glowing. 1:1 ratio."
+            }, {
+                "post_id": "HR004",
+                "week": 1,
+                "date": "2025-09-26",
+                "time_ist": "12:00 PM",
+                "theme": "Hiring Tips / Career Advice",
+                "caption": "Your LinkedIn profile is your digital handshake. Here are three simple tweaks to make a powerful first impression on recruiters.",
+                "content_text": "Optimise Your LinkedIn Profile in 15 Minutes\n\nRecruiters spend just a few seconds scanning your LinkedIn profile. Make those seconds count.\n\n1.  **Customise Your URL**: A clean URL (linkedin.com/in/yourname) looks far more professional than one with random numbers. You can edit this in your profile settings.\n\n2.  **Write a Compelling Headline**: Your headline is prime real estate. Instead of just your job title, tell people what you do and the value you bring. E.g., 'Software Engineer | Building Scalable FinTech Solutions in the Cloud' is better than 'Software Engineer at ABC Corp'.\n\n3.  **Activate 'Open to Work' (Privately)**: You can signal to recruiters that you're open to new opportunities without alerting your current employer. In the 'Open to work' settings, select the option to only share with recruiters.\n\nThese small changes can significantly increase the number of relevant opportunities that come your way.",
+                "hashtags": "#LinkedInTips #CareerAdvice #JobSearch #PersonalBranding #ProfessionalDevelopment #CareerGrowth",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, A stylised image of a LinkedIn profile page. A silhouetted hand is shown using a polishing cloth to make the headline and profile picture area shine brightly. Represents optimisation and making a profile stand out. Square aspect ratio."
+            }, {
+                "post_id": "HR005",
+                "week": 2,
+                "date": "2025-09-29",
+                "time_ist": "11:30 AM",
+                "theme": "HR Insights",
+                "caption": "The key to a successful team isn't just hiring the right people, but also knowing when to let go of the wrong ones. How do you handle a difficult employee? Read on to find out more.",
+                "content_text": "Dealing with a difficult employee requires courage and clarity. It's not about being harsh, but about being fair and firm. First, document everything, from underperformance to negative attitude. Second, have an open and honest conversation, focusing on specific behaviors and their impact. Finally, if there's no improvement, be ready to take decisive action. This is not just about the one employee, but about protecting the morale and productivity of the entire team.",
+                "hashtags": "#HRInsights #Management #Leadership #Teamwork #WorkplaceCulture #HRBestPractices",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, A stylised image of two people, one standing confidently with their arms crossed, and the other sitting in a chair with their hands in their lap. The image represents the difficult conversation that a manager has to have with their employee. Square aspect ratio."
+            }, {
+                "post_id": "HR006",
+                "week": 2,
+                "date": "2025-09-30",
+                "time_ist": "02:00 PM",
+                "theme": "Workforce Trends",
+                "caption": "The rise of AI is changing the workforce forever. How can you prepare your team for the future? We've got you covered.",
+                "content_text": "The rise of AI is changing the workforce forever. How can you prepare your team for the future? We've got you covered. The key to success is not just to replace human jobs with AI, but to use AI to augment human capabilities. This means investing in training and development, and creating a culture of continuous learning. Your team should be able to use AI tools to automate repetitive tasks and focus on higher-level, more strategic work.",
+                "hashtags": "#FutureOfWork #AI #WorkforceTrends #Upskilling #LearningAndDevelopment #HiringRoots",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An abstract image showing a person working on a laptop, with a glowing brain-like object floating above it. The brain-like object represents AI. Square aspect ratio."
+            }, {
+                "post_id": "HR007",
+                "week": 2,
+                "date": "2025-10-02",
+                "time_ist": "10:00 AM",
+                "theme": "Service Spotlight",
+                "caption": "Looking to hire top talent but struggling to find the right fit? Our specialized recruitment services can help you find the best talent for your team.",
+                "content_text": "Finding the right talent is a challenge, especially in a competitive market. Our specialized recruitment services can help you find the best talent for your team. We have a team of experienced recruiters who are experts in finding the right candidates for your business. We also use a data-driven approach to recruitment, which helps us find the best candidates for your business.",
+                "hashtags": "#Recruitment #TalentAcquisition #StaffingSolutions #Hiring #HiringRoots",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, A stylised image of a person standing at a crossroads. One path leads to a bright, glowing, futuristic city, and the other leads to a dark, desolate forest. The person is looking at the bright, glowing city. Square aspect ratio."
+            }, {
+                "post_id": "HR008",
+                "week": 2,
+                "date": "2025-10-03",
+                "time_ist": "12:00 PM",
+                "theme": "Client Success / Case Study",
+                "caption": "How do you find the right talent for your business in a competitive market? We helped a client find the right fit for their team. Read on to find out more.",
+                "content_text": "Finding the right talent is a challenge, especially in a competitive market. We helped a client find the right fit for their team. We used a data-driven approach to recruitment, which helped us find the best candidates for their business. We also provided them with a dedicated team of recruiters, who worked closely with them to understand their needs and find the right talent. Our client was able to find the right talent for their business and achieve their business goals.",
+                "hashtags": "#ClientSuccess #CaseStudy #Recruitment #TalentAcquisition #StaffingSolutions #Hiring #HiringRoots",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An image of two people shaking hands, with a stylised 'thumbs-up' icon in the background. The image represents the successful partnership between Hiring Roots and their client. Square aspect ratio."
+            }, {
+                "post_id": "HR009",
+                "week": 3,
+                "date": "2025-10-06",
+                "time_ist": "11:30 AM",
+                "theme": "Workforce Trends",
+                "caption": "The gig economy is growing rapidly. How can you leverage it to your advantage? We've got you covered.",
+                "content_text": "The gig economy is growing rapidly. How can you leverage it to your advantage? We've got you covered. The gig economy is not just about short-term contracts; it's about a flexible, agile workforce that can help you adapt to changing business needs. We can help you find the right gig workers for your business, whether you need them for a short-term project or a long-term partnership. We also provide a range of services to help you manage your gig workers, including payroll, compliance, and HR.",
+                "hashtags": "#GigEconomy #FutureOfWork #WorkforceTrends #FlexibleWork #HiringRoots",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An abstract image showing a person with multiple hands, each hand holding a different tool, representing the versatility of gig workers. Square aspect ratio."
+            }, {
+                "post_id": "HR010",
+                "week": 3,
+                "date": "2025-10-07",
+                "time_ist": "02:00 PM",
+                "theme": "Service Spotlight",
+                "caption": "Struggling to find the right talent for your business? Our direct hiring services can help you find the best talent for your team.",
+                "content_text": "Finding the right talent is a challenge, especially in a competitive market. Our direct hiring services can help you find the best talent for your team. We have a team of experienced recruiters who are experts in finding the right candidates for your business. We also use a data-driven approach to recruitment, which helps us find the best candidates for your business. We also provide a range of services to help you manage your direct hires, including payroll, compliance, and HR.",
+                "hashtags": "#DirectHiring #Recruitment #TalentAcquisition #StaffingSolutions #Hiring #HiringRoots",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An image of a person holding a magnifying glass, looking at a group of people. The magnifying glass is glowing, representing the ability to find the right talent. Square aspect ratio."
+            }, {
+                "post_id": "HR011",
+                "week": 3,
+                "date": "2025-10-09",
+                "time_ist": "10:00 AM",
+                "theme": "HR Insights",
+                "caption": "The great resignation is here. How can you retain your top talent? We've got you covered.",
+                "content_text": "The great resignation is here. How can you retain your top talent? We've got you covered. The key to retaining top talent is not just about salary; it's about creating a great workplace culture. This means providing a flexible work environment, offering a range of benefits, and creating a culture of continuous learning. Your team should feel valued, supported, and challenged. This will help you retain your top talent and attract new ones.",
+                "hashtags": "#GreatResignation #TalentRetention #WorkplaceCulture #HRBestPractices #HiringRoots",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An abstract image showing a person standing in a doorway, with a glowing light coming from the other side. The person is looking at the glowing light, representing the decision to leave their job. Square aspect ratio."
+            }, {
+                "post_id": "HR012",
+                "week": 3,
+                "date": "2025-10-10",
+                "time_ist": "12:00 PM",
+                "theme": "Hiring Tips / Career Advice",
+                "caption": "Looking for a new job? Your resume is your first impression. Here are three simple tweaks to make a powerful first impression on recruiters.",
+                "content_text": "Looking for a new job? Your resume is your first impression. Here are three simple tweaks to make a powerful first impression on recruiters. First, use a clean and professional layout. Second, use strong action verbs to describe your accomplishments. Third, customize your resume for each job application. This will help you stand out from the crowd and land your dream job.",
+                "hashtags": "#ResumeTips #CareerAdvice #JobSearch #PersonalBranding #ProfessionalDevelopment #CareerGrowth",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An image of a hand holding a resume, with a glowing light coming from the resume. The image represents the power of a great resume. Square aspect ratio."
+            }, {
+                "post_id": "HR013",
+                "week": 4,
+                "date": "2025-10-13",
+                "time_ist": "11:30 AM",
+                "theme": "HR Insights",
+                "caption": "Employee burnout is at an all-time high. It's not just about long hours; it's about a lack of support. Here's how managers can make a difference.",
+                "content_text": "Preventing Burnout: A Manager's Guide\n\nEmployee burnout is a serious issue that impacts productivity, morale, and retention. While systemic factors play a role, managers are on the front line and have a unique ability to create a healthier work environment.\n\nThree practical steps every manager can take:\n\n1.  **Prioritise Ruthlessly**: Help your team distinguish between 'urgent' and 'important'. A constantly shifting set of priorities is a major source of stress. Provide clarity and protect your team from unnecessary distractions.\n\n2.  **Model Healthy Boundaries**: If you're sending emails at 10 PM, you're sending a message that this is expected. Log off. Take your vacation time. Encourage your team to do the same. A culture of well-being starts from the top.\n\n3.  **Check In (Like a Human)**: Go beyond the standard \"How's the project going?\". In your 1:1s, ask questions like, \"What's your workload like this week?\" or \"Is there anything I can do to better support you?\". Listen actively and be prepared to take action based on their response.\n\nA supportive manager is the most powerful antidote to burnout. At Hiring Roots, we believe that great leadership is the cornerstone of a great workplace.",
+                "hashtags": "#EmployeeWellbeing #Burnout #MentalHealthAtWork #Leadership #ManagementTips #HealthyWorkplace",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, A calming image of a silhouetted person sitting in a comfortable chair, looking out a window at a serene, abstract landscape. Represents peace and work-life balance. Use a soft palette of #F0F2F5 with a gentle #0F9D58 green accent. 1:1."
+            }, {
+                "post_id": "HR014",
+                "week": 4,
+                "date": "2025-10-14",
+                "time_ist": "02:00 PM",
+                "theme": "HR Insights",
+                "caption": "Looking to hire a remote team? We've got you covered. Here's how you can find the best talent for your business, no matter where they are.",
+                "content_text": "Remote work is here to stay. And with it comes the challenge of finding the right talent for your business. We can help you find the best remote talent for your team. We have a team of experienced recruiters who are experts in finding the right candidates for your business. We also use a data-driven approach to recruitment, which helps us find the best candidates for your business.",
+                "hashtags": "#RemoteWork #Hiring #TalentAcquisition #WorkforceTrends #HiringRoots",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, A stylised image of a person working on a laptop, with a glowing world map in the background. The map is connected to the laptop by glowing digital lines, representing the global reach of remote work. Square aspect ratio."
+            }, {
+                "post_id": "HR015",
+                "week": 4,
+                "date": "2025-10-16",
+                "time_ist": "10:00 AM",
+                "theme": "Workforce Trends",
+                "caption": "The future of work is not just about technology; it's about people. How can you prepare your team for the future? We've got you covered.",
+                "content_text": "The future of work is not just about technology; it's about people. How can you prepare your team for the future? We've got you covered. The key to success is not just to replace human jobs with AI, but to use AI to augment human capabilities. This means investing in training and development, and creating a culture of continuous learning. Your team should be able to use AI tools to automate repetitive tasks and focus on higher-level, more strategic work.",
+                "hashtags": "#FutureOfWork #AI #WorkforceTrends #Upskilling #LearningAndDevelopment #HiringRoots",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An abstract image showing a person working on a laptop, with a glowing brain-like object floating above it. The brain-like object represents AI. Square aspect ratio."
+            }, {
+                "post_id": "HR016",
+                "week": 4,
+                "date": "2025-10-17",
+                "time_ist": "12:00 PM",
+                "theme": "Service Spotlight",
+                "caption": "The festive season is India's busiest retail period. Is your team ready? Our Temporary Staffing solutions ensure you're never short-handed.",
+                "content_text": "Meet Festive Demand with Agile Temporary Staffing\n\nFrom Diwali to Christmas, the last quarter of the year is a critical period for consumer-facing businesses. A surge in demand requires a larger workforce, but hiring permanent staff for a short-term peak is inefficient.\n\nThis is where Temporary Staffing shines. Hiring Roots provides quick access to a pool of trained and reliable professionals for roles in:\n\n- **Retail & E-commerce**: In-store sales staff, warehouse operatives, and customer service agents.\n- **Hospitality**: Event staff, F&B service, and front-desk support.\n- **Logistics**: Delivery personnel and supply chain coordinators.\n\nBenefits of our service:\n\n- **Speed**: We can deploy staff quickly to meet your urgent needs.\n- **Flexibility**: Scale your team up or down as demand fluctuates.\n- **Reduced Administrative Burden**: We handle payroll, compliance, and HR for all temporary staff.\n\nDon't let staffing shortages impact your festive season success. Let's build your flexible workforce.",
+                "hashtags": "#TemporaryStaffing #FestiveSeason #RetailIndia #Ecommerce #FlexibleWorkforce #HiringRoots",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, A dynamic image of silhouetted retail workers in a brightly lit, festive store setting. One is helping a customer, another is stocking shelves. The atmosphere is busy but efficient. Use warm, festive accent colours alongside the brand's #0F9D58 green. Square format."
+            }, {
+                "post_id": "HR017",
+                "week": 5,
+                "date": "2025-10-20",
+                "time_ist": "11:30 AM",
+                "theme": "Hiring Tips / Career Advice",
+                "caption": "Looking for a new job? Your resume is your first impression. Here are three simple tweaks to make a powerful first impression on recruiters.",
+                "content_text": "Looking for a new job? Your resume is your first impression. Here are three simple tweaks to make a powerful first impression on recruiters. First, use a clean and professional layout. Second, use strong action verbs to describe your accomplishments. Third, customize your resume for each job application. This will help you stand out from the crowd and land your dream job.",
+                "hashtags": "#ResumeTips #CareerAdvice #JobSearch #PersonalBranding #ProfessionalDevelopment #CareerGrowth",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An image of a hand holding a resume, with a glowing light coming from the resume. The image represents the power of a great resume. Square aspect ratio."
+            }, {
+                "post_id": "HR018",
+                "week": 5,
+                "date": "2025-10-21",
+                "time_ist": "02:00 PM",
+                "theme": "Client Success / Case Study",
+                "caption": "How do you find the right talent for your business in a competitive market? We helped a client find the right fit for their team. Read on to find out more.",
+                "content_text": "Finding the right talent is a challenge, especially in a competitive market. We helped a client find the right fit for their team. We used a data-driven approach to recruitment, which helped us find the best candidates for their business. We also provided them with a dedicated team of recruiters, who worked closely with them to understand their needs and find the right talent. Our client was able to find the right talent for their business and achieve their business goals.",
+                "hashtags": "#ClientSuccess #CaseStudy #Recruitment #TalentAcquisition #StaffingSolutions #Hiring #HiringRoots",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An image of two people shaking hands, with a stylised 'thumbs-up' icon in the background. The image represents the successful partnership between Hiring Roots and their client. Square aspect ratio."
+            }, {
+                "post_id": "HR019",
+                "week": 5,
+                "date": "2025-10-23",
+                "time_ist": "10:00 AM",
+                "theme": "HR Insights",
+                "caption": "The great resignation is here. How can you retain your top talent? We've got you covered.",
+                "content_text": "The great resignation is here. How can you retain your top talent? We've got you covered. The key to retaining top talent is not just about salary; it's about creating a great workplace culture. This means providing a flexible work environment, offering a range of benefits, and creating a culture of continuous learning. Your team should feel valued, supported, and challenged. This will help you retain your top talent and attract new ones.",
+                "hashtags": "#GreatResignation #TalentRetention #WorkplaceCulture #HRBestPractices #HiringRoots",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An abstract image showing a person standing in a doorway, with a glowing light coming from the other side. The person is looking at the glowing light, representing the decision to leave their job. Square aspect ratio."
+            }, {
+                "post_id": "HR020",
+                "week": 5,
+                "date": "2025-10-24",
+                "time_ist": "12:00 PM",
+                "theme": "Workforce Trends",
+                "caption": "The gig economy is growing rapidly. How can you leverage it to your advantage? We've got you covered.",
+                "content_text": "The gig economy is growing rapidly. How can you leverage it to your advantage? We've got you covered. The gig economy is not just about short-term contracts; it's about a flexible, agile workforce that can help you adapt to changing business needs. We can help you find the right gig workers for your business, whether you need them for a short-term project or a long-term partnership. We also provide a range of services to help you manage your gig workers, including payroll, compliance, and HR.",
+                "hashtags": "#GigEconomy #FutureOfWork #WorkforceTrends #FlexibleWork #HiringRoots",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An abstract image showing a person with multiple hands, each hand holding a different tool, representing the versatility of gig workers. Square aspect ratio."
+            }, {
+                "post_id": "HR021",
+                "week": 6,
+                "date": "2025-10-27",
+                "time_ist": "11:30 AM",
+                "theme": "HR Insights",
+                "caption": "Performance reviews are approaching. It's time to shift from a critique to a conversation. Here's how to make year-end reviews truly constructive.",
+                "content_text": "Reinventing the Year-End Performance Review\n\nThe traditional performance review can often feel like a one-sided judgment. To foster growth and motivation, it needs to be a collaborative dialogue.\n\nHere’s how to make your reviews more impactful:\n\n1.  **Focus on the Future, Not Just the Past**: While it's important to discuss past performance, dedicate at least half the conversation to future goals, development opportunities, and career aspirations. Ask, \"What skills do you want to build next year?\" and \"How can I support your growth?\"\n\n2.  **Gather 360-Degree Feedback**: Incorporate feedback from peers and direct reports (if applicable). This provides a more holistic view of an employee's contributions and impact than a manager-only perspective.\n\n3.  **Separate Performance from Compensation**: If possible, decouple the performance review conversation from the salary discussion. This allows for a more open and honest dialogue about growth without the immediate pressure of financial outcomes.\n\nA great review should leave an employee feeling motivated and clear on their path forward, not demoralised.",
+                "hashtags": "#PerformanceReview #HRTips #Management #EmployeeDevelopment #Leadership #FeedbackCulture",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, Two silhouetted professionals sitting opposite each other at a table, with abstract representations of growth charts and goal markers between them. The mood is collaborative and forward-looking. Use #0F9D58 and #004AAD. Aspect ratio 1:1."
+            }, {
+                "post_id": "HR022",
+                "week": 6,
+                "date": "2025-10-28",
+                "time_ist": "02:00 PM",
+                "theme": "Service Spotlight",
+                "caption": "The festive season is India's busiest retail period. Is your team ready? Our Temporary Staffing solutions ensure you're never short-handed.",
+                "content_text": "Meet Festive Demand with Agile Temporary Staffing\n\nFrom Diwali to Christmas, the last quarter of the year is a critical period for consumer-facing businesses. A surge in demand requires a larger workforce, but hiring permanent staff for a short-term peak is inefficient.\n\nThis is where Temporary Staffing shines. Hiring Roots provides quick access to a pool of trained and reliable professionals for roles in:\n\n- **Retail & E-commerce**: In-store sales staff, warehouse operatives, and customer service agents.\n- **Hospitality**: Event staff, F&B service, and front-desk support.\n- **Logistics**: Delivery personnel and supply chain coordinators.\n\nBenefits of our service:\n\n- **Speed**: We can deploy staff quickly to meet your urgent needs.\n- **Flexibility**: Scale your team up or down as demand fluctuates.\n- **Reduced Administrative Burden**: We handle payroll, compliance, and HR for all temporary staff.\n\nDon't let staffing shortages impact your festive season success. Let's build your flexible workforce.",
+                "hashtags": "#TemporaryStaffing #FestiveSeason #RetailIndia #Ecommerce #FlexibleWorkforce #HiringRoots",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, A dynamic image of silhouetted retail workers in a brightly lit, festive store setting. One is helping a customer, another is stocking shelves. The atmosphere is busy but efficient. Use warm, festive accent colours alongside the brand's #0F9D58 green. Square format."
+            }, {
+                "post_id": "HR023",
+                "week": 6,
+                "date": "2025-10-30",
+                "time_ist": "10:00 AM",
+                "theme": "HR Insights",
+                "caption": "The great resignation is here. How can you retain your top talent? We've got you covered.",
+                "content_text": "The great resignation is here. How can you retain your top talent? We've got you covered. The key to retaining top talent is not just about salary; it's about creating a great workplace culture. This means providing a flexible work environment, offering a range of benefits, and creating a culture of continuous learning. Your team should feel valued, supported, and challenged. This will help you retain your top talent and attract new ones.",
+                "hashtags": "#GreatResignation #TalentRetention #WorkplaceCulture #HRBestPractices #HiringRoots",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An abstract image showing a person standing in a doorway, with a glowing light coming from the other side. The person is looking at the glowing light, representing the decision to leave their job. Square aspect ratio."
+            }, {
+                "post_id": "HR024",
+                "week": 6,
+                "date": "2025-10-31",
+                "time_ist": "12:00 PM",
+                "theme": "HR Insights",
+                "caption": "Happy Diwali! May the festival of lights bring prosperity and joy to you and your teams. Let's celebrate the light of knowledge and collaboration.",
+                "content_text": "Wishing You a Bright and Prosperous Diwali!\n\nTo all our clients, candidates, and partners, the team at Hiring Roots extends its warmest wishes for a very happy and joyful Diwali.\n\nThis festival of lights is a beautiful reminder of the victory of light over darkness, good over evil, and knowledge over ignorance.\n\nIn the workplace, let's celebrate this spirit by:\n\n- **Sharing Knowledge**: Illuminating the path for our colleagues through mentorship and collaboration.\n- **Fostering Positivity**: Creating a bright and supportive environment where everyone can shine.\n- **Embracing New Beginnings**: Setting new goals and striving for a more prosperous future, together.\n\nMay the coming year be filled with success and happiness for you, your family, and your organisation.\n\n#HappyDiwali #Diwali2025 #FestivalOfLights #HiringRoots #WorkplaceCulture #TeamSpirit",
+                "hashtags": "#HappyDiwali #Diwali2025 #FestivalOfLights #HiringRoots #WorkplaceCulture #TeamSpirit",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An elegant and professional Diwali greeting image. It features silhouetted professionals in a modern office with subtle, artistic depictions of diyas (oil lamps) on desks and windowsills. The colour palette is warm, using accents of gold and the brand's #0F9D58 green on a clean, light background. No text. Square format."
+            }, {
+                "post_id": "HR025",
+                "week": 7,
+                "date": "2025-11-03",
+                "time_ist": "11:30 AM",
+                "theme": "Workforce Trends",
+                "caption": "The gig economy is growing rapidly. How can you leverage it to your advantage? We've got you covered.",
+                "content_text": "The gig economy is growing rapidly. How can you leverage it to your advantage? We've got you covered. The gig economy is not just about short-term contracts; it's about a flexible, agile workforce that can help you adapt to changing business needs. We can help you find the right gig workers for your business, whether you need them for a short-term project or a long-term partnership. We also provide a range of services to help you manage your gig workers, including payroll, compliance, and HR.",
+                "hashtags": "#GigEconomy #FutureOfWork #WorkforceTrends #FlexibleWork #HiringRoots",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An abstract image showing a person with multiple hands, each hand holding a different tool, representing the versatility of gig workers. Square aspect ratio."
+            }, {
+                "post_id": "HR026",
+                "week": 7,
+                "date": "2025-11-04",
+                "time_ist": "02:00 PM",
+                "theme": "HR Insights",
+                "caption": "Onboarding is more than just paperwork. A strong first week can improve employee retention by over 80%. Are you getting it right?",
+                "content_text": "The First Week: Your Most Critical Retention Tool\n\nThe onboarding experience sets the tone for an employee's entire journey with your company. A great first week makes new hires feel welcomed, prepared, and excited for their new role.\n\nElements of a world-class onboarding experience:\n\n- **Day 1: The Welcome**: Their desk and equipment should be ready. A welcome kit, a team lunch, and a clear schedule for the week shows you've prepared for their arrival.\n\n- **Structured Learning**: Don't just throw them in the deep end. Provide a structured plan for their first few weeks that mixes self-learning with guided sessions on your company's culture, tools, and processes.\n\n- **Early Connections**: Assign a mentor or 'buddy' from outside their immediate team to help them navigate the social landscape of the company.\n\n- **Clear First Goals**: Set a clear, achievable 30-day goal. This gives them a sense of purpose and allows for an early win.\n\nInvesting in a great onboarding experience is investing in long-term success.",
+                "hashtags": "#Onboarding #EmployeeExperience #HRBestPractices #TalentManagement #NewHire #PeopleFirst",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An image of a silhouetted person being handed a key that unlocks a door labelled 'Success'. The person handing the key is part of a welcoming team. The key and door handle are glowing. 1:1 ratio."
+            }, {
+                "post_id": "HR027",
+                "week": 7,
+                "date": "2025-11-06",
+                "time_ist": "10:00 AM",
+                "theme": "HR Insights",
+                "caption": "The great resignation is here. How can you retain your top talent? We've got you covered.",
+                "content_text": "The great resignation is here. How can you retain your top talent? We've got you covered. The key to retaining top talent is not just about salary; it's about creating a great workplace culture. This means providing a flexible work environment, offering a range of benefits, and creating a culture of continuous learning. Your team should feel valued, supported, and challenged. This will help you retain your top talent and attract new ones.",
+                "hashtags": "#GreatResignation #TalentRetention #WorkplaceCulture #HRBestPractices #HiringRoots",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An abstract image showing a person standing in a doorway, with a glowing light coming from the other side. The person is looking at the glowing light, representing the decision to leave their job. Square aspect ratio."
+            }, {
+                "post_id": "HR028",
+                "week": 7,
+                "date": "2025-11-07",
+                "time_ist": "12:00 PM",
+                "theme": "Hiring Tips / Career Advice",
+                "caption": "Looking for a new job? Your resume is your first impression. Here are three simple tweaks to make a powerful first impression on recruiters.",
+                "content_text": "Looking for a new job? Your resume is your first impression. Here are three simple tweaks to make a powerful first impression on recruiters. First, use a clean and professional layout. Second, use strong action verbs to describe your accomplishments. Third, customize your resume for each job application. This will help you stand out from the crowd and land your dream job.",
+                "hashtags": "#ResumeTips #CareerAdvice #JobSearch #PersonalBranding #ProfessionalDevelopment #CareerGrowth",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An image of a hand holding a resume, with a glowing light coming from the resume. The image represents the power of a great resume. Square aspect ratio."
+            }, {
+                "post_id": "HR029",
+                "week": 8,
+                "date": "2025-11-10",
+                "time_ist": "11:30 AM",
+                "theme": "Workforce Trends",
+                "caption": "The rise of AI is changing the workforce forever. How can you prepare your team for the future? We've got you covered.",
+                "content_text": "The rise of AI is changing the workforce forever. How can you prepare your team for the future? We've got you covered. The key to success is not just to replace human jobs with AI, but to use AI to augment human capabilities. This means investing in training and development, and creating a culture of continuous learning. Your team should be able to use AI tools to automate repetitive tasks and focus on higher-level, more strategic work.",
+                "hashtags": "#FutureOfWork #AI #WorkforceTrends #Upskilling #LearningAndDevelopment #HiringRoots",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An abstract image showing a person working on a laptop, with a glowing brain-like object floating above it. The brain-like object represents AI. Square aspect ratio."
+            }, {
+                "post_id": "HR030",
+                "week": 8,
+                "date": "2025-11-11",
+                "time_ist": "02:00 PM",
+                "theme": "Service Spotlight",
+                "caption": "Looking to hire top talent but struggling to find the right fit? Our specialized recruitment services can help you find the best talent for your team.",
+                "content_text": "Finding the right talent is a challenge, especially in a competitive market. Our specialized recruitment services can help you find the best talent for your team. We have a team of experienced recruiters who are experts in finding the right candidates for your business. We also use a data-driven approach to recruitment, which helps us find the best candidates for your business.",
+                "hashtags": "#Recruitment #TalentAcquisition #StaffingSolutions #Hiring #HiringRoots",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, A stylised image of a person standing at a crossroads. One path leads to a bright, glowing, futuristic city, and the other leads to a dark, desolate forest. The person is looking at the bright, glowing city. Square aspect ratio."
+            }, {
+                "post_id": "HR031",
+                "week": 8,
+                "date": "2025-11-13",
+                "time_ist": "10:00 AM",
+                "theme": "HR Insights",
+                "caption": "The great resignation is here. How can you retain your top talent? We've got you covered.",
+                "content_text": "The great resignation is here. How can you retain your top talent? We've got you covered. The key to retaining top talent is not just about salary; it's about creating a great workplace culture. This means providing a flexible work environment, offering a range of benefits, and creating a culture of continuous learning. Your team should feel valued, supported, and challenged. This will help you retain your top talent and attract new ones.",
+                "hashtags": "#GreatResignation #TalentRetention #WorkplaceCulture #HRBestPractices #HiringRoots",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An abstract image showing a person standing in a doorway, with a glowing light coming from the other side. The person is looking at the glowing light, representing the decision to leave their job. Square aspect ratio."
+            }, {
+                "post_id": "HR032",
+                "week": 8,
+                "date": "2025-11-14",
+                "time_ist": "12:00 PM",
+                "theme": "Hiring Tips / Career Advice",
+                "caption": "Looking for a new job? Your resume is your first impression. Here are three simple tweaks to make a powerful first impression on recruiters.",
+                "content_text": "Looking for a new job? Your resume is your first impression. Here are three simple tweaks to make a powerful first impression on recruiters. First, use a clean and professional layout. Second, use strong action verbs to describe your accomplishments. Third, customize your resume for each job application. This will help you stand out from the crowd and land your dream job.",
+                "hashtags": "#ResumeTips #CareerAdvice #JobSearch #PersonalBranding #ProfessionalDevelopment #CareerGrowth",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An image of a hand holding a resume, with a glowing light coming from the resume. The image represents the power of a great resume. Square aspect ratio."
+            }, {
+                "post_id": "HR033",
+                "week": 9,
+                "date": "2025-11-17",
+                "time_ist": "11:30 AM",
+                "theme": "HR Insights",
+                "caption": "Employee burnout is at an all-time high. It's not just about long hours; it's about a lack of support. Here's how managers can make a difference.",
+                "content_text": "Preventing Burnout: A Manager's Guide\n\nEmployee burnout is a serious issue that impacts productivity, morale, and retention. While systemic factors play a role, managers are on the front line and have a unique ability to create a healthier work environment.\n\nThree practical steps every manager can take:\n\n1.  **Prioritise Ruthlessly**: Help your team distinguish between 'urgent' and 'important'. A constantly shifting set of priorities is a major source of stress. Provide clarity and protect your team from unnecessary distractions.\n\n2.  **Model Healthy Boundaries**: If you're sending emails at 10 PM, you're sending a message that this is expected. Log off. Take your vacation time. Encourage your team to do the same. A culture of well-being starts from the top.\n\n3.  **Check In (Like a Human)**: Go beyond the standard \"How's the project going?\". In your 1:1s, ask questions like, \"What's your workload like this week?\" or \"Is there anything I can do to better support you?\". Listen actively and be prepared to take action based on their response.\n\nA supportive manager is the most powerful antidote to burnout. At Hiring Roots, we believe that great leadership is the cornerstone of a great workplace.",
+                "hashtags": "#EmployeeWellbeing #Burnout #MentalHealthAtWork #Leadership #ManagementTips #HealthyWorkplace",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, A calming image of a silhouetted person sitting in a comfortable chair, looking out a window at a serene, abstract landscape. Represents peace and work-life balance. Use a soft palette of #F0F2F5 with a gentle #0F9D58 green accent. 1:1."
+            }, {
+                "post_id": "HR034",
+                "week": 9,
+                "date": "2025-11-18",
+                "time_ist": "02:00 PM",
+                "theme": "Workforce Trends",
+                "caption": "The gig economy is growing rapidly. How can you leverage it to your advantage? We've got you covered.",
+                "content_text": "The gig economy is growing rapidly. How can you leverage it to your advantage? We've got you covered. The gig economy is not just about short-term contracts; it's about a flexible, agile workforce that can help you adapt to changing business needs. We can help you find the right gig workers for your business, whether you need them for a short-term project or a long-term partnership. We also provide a range of services to help you manage your gig workers, including payroll, compliance, and HR.",
+                "hashtags": "#GigEconomy #FutureOfWork #WorkforceTrends #FlexibleWork #HiringRoots",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An abstract image showing a person with multiple hands, each hand holding a different tool, representing the versatility of gig workers. Square aspect ratio."
+            }, {
+                "post_id": "HR035",
+                "week": 9,
+                "date": "2025-11-20",
+                "time_ist": "10:00 AM",
+                "theme": "Service Spotlight",
+                "caption": "Looking to hire top talent but struggling to find the right fit? Our specialized recruitment services can help you find the best talent for your team.",
+                "content_text": "Finding the right talent is a challenge, especially in a competitive market. Our specialized recruitment services can help you find the best talent for your team. We have a team of experienced recruiters who are experts in finding the right candidates for your business. We also use a data-driven approach to recruitment, which helps us find the best candidates for your business.",
+                "hashtags": "#Recruitment #TalentAcquisition #StaffingSolutions #Hiring #HiringRoots",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, A stylised image of a person standing at a crossroads. One path leads to a bright, glowing, futuristic city, and the other leads to a dark, desolate forest. The person is looking at the bright, glowing city. Square aspect ratio."
+            }, {
+                "post_id": "HR036",
+                "week": 9,
+                "date": "2025-11-21",
+                "time_ist": "12:00 PM",
+                "theme": "Client Success / Case Study",
+                "caption": "How do you find the right talent for your business in a competitive market? We helped a client find the right fit for their team. Read on to find out more.",
+                "content_text": "Finding the right talent is a challenge, especially in a competitive market. We helped a client find the right fit for their team. We used a data-driven approach to recruitment, which helped us find the best candidates for their business. We also provided them with a dedicated team of recruiters, who worked closely with them to understand their needs and find the right talent. Our client was able to find the right talent for their business and achieve their business goals.",
+                "hashtags": "#ClientSuccess #CaseStudy #Recruitment #TalentAcquisition #StaffingSolutions #Hiring #HiringRoots",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An image of two people shaking hands, with a stylised 'thumbs-up' icon in the background. The image represents the successful partnership between Hiring Roots and their client. Square aspect ratio."
+            }, {
+                "post_id": "HR037",
+                "week": 10,
+                "date": "2025-11-24",
+                "time_ist": "11:30 AM",
+                "theme": "Workforce Trends",
+                "caption": "The future of work in India is hybrid. But how do you build a cohesive culture with a distributed team? Here are three strategies that actually work.",
+                "content_text": "Building Culture in a Hybrid World\n\nTransitioning to a hybrid model is more than a logistical challenge—it's a cultural one. To keep your team connected and engaged, you need to be intentional.\n\n1.  **Redesign Onboarding**: Your onboarding process is the first taste of your company culture. Ensure remote hires have a dedicated 'buddy' and structured virtual meet-and-greets with key team members.\n\n2.  **Equal-Access Communication**: If some people are in a meeting room and others are on a screen, the remote employees are at a disadvantage. Adopt a 'remote-first' meeting etiquette where all collaboration happens on shared digital platforms.\n\n3.  **Focus on Outcomes, Not Hours**: Trust is the currency of hybrid work. Shift from a culture of presenteeism to one that measures and rewards outcomes and results, regardless of where the work is done.\n\nA strong hybrid culture is your new competitive advantage.",
+                "hashtags": "#HybridWork #FutureOfWork #WorkforceSolutions #HRIndia #EmployeeEngagement #HiringRoots",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An image of a building split in two halves. One half is a traditional office, the other is a comfortable home office. Silhouetted professionals are shown working collaboratively across the two halves, connected by glowing digital lines. Aspect ratio 1:1."
+            }, {
+                "post_id": "HR038",
+                "week": 10,
+                "date": "2025-11-25",
+                "time_ist": "02:00 PM",
+                "theme": "HR Insights",
+                "caption": "Onboarding is more than just paperwork. A strong first week can improve employee retention by over 80%. Are you getting it right?",
+                "content_text": "The First Week: Your Most Critical Retention Tool\n\nThe onboarding experience sets the tone for an employee's entire journey with your company. A great first week makes new hires feel welcomed, prepared, and excited for their new role.\n\nElements of a world-class onboarding experience:\n\n- **Day 1: The Welcome**: Their desk and equipment should be ready. A welcome kit, a team lunch, and a clear schedule for the week shows you've prepared for their arrival.\n\n- **Structured Learning**: Don't just throw them in the deep end. Provide a structured plan for their first few weeks that mixes self-learning with guided sessions on your company's culture, tools, and processes.\n\n- **Early Connections**: Assign a mentor or 'buddy' from outside their immediate team to help them navigate the social landscape of the company.\n\n- **Clear First Goals**: Set a clear, achievable 30-day goal. This gives them a sense of purpose and allows for an early win.\n\nInvesting in a great onboarding experience is investing in long-term success.",
+                "hashtags": "#Onboarding #EmployeeExperience #HRBestPractices #TalentManagement #NewHire #PeopleFirst",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An image of a silhouetted person being handed a key that unlocks a door labelled 'Success'. The person handing the key is part of a welcoming team. The key and door handle are glowing. 1:1 ratio."
+            }, {
+                "post_id": "HR039",
+                "week": 10,
+                "date": "2025-11-27",
+                "time_ist": "10:00 AM",
+                "theme": "Hiring Tips / Career Advice",
+                "caption": "Looking for a new job? Your resume is your first impression. Here are three simple tweaks to make a powerful first impression on recruiters.",
+                "content_text": "Looking for a new job? Your resume is your first impression. Here are three simple tweaks to make a powerful first impression on recruiters. First, use a clean and professional layout. Second, use strong action verbs to describe your accomplishments. Third, customize your resume for each job application. This will help you stand out from the crowd and land your dream job.",
+                "hashtags": "#ResumeTips #CareerAdvice #JobSearch #PersonalBranding #ProfessionalDevelopment #CareerGrowth",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An image of a hand holding a resume, with a glowing light coming from the resume. The image represents the power of a great resume. Square aspect ratio."
+            }, {
+                "post_id": "HR040",
+                "week": 10,
+                "date": "2025-11-28",
+                "time_ist": "12:00 PM",
+                "theme": "Client Success / Case Study",
+                "caption": "How do you find the right talent for your business in a competitive market? We helped a client find the right fit for their team. Read on to find out more.",
+                "content_text": "Finding the right talent is a challenge, especially in a competitive market. We helped a client find the right fit for their team. We used a data-driven approach to recruitment, which helped us find the best candidates for their business. We also provided them with a dedicated team of recruiters, who worked closely with them to understand their needs and find the right talent. Our client was able to find the right talent for their business and achieve their business goals.",
+                "hashtags": "#ClientSuccess #CaseStudy #Recruitment #TalentAcquisition #StaffingSolutions #Hiring #HiringRoots",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An image of two people shaking hands, with a stylised 'thumbs-up' icon in the background. The image represents the successful partnership between Hiring Roots and their client. Square aspect ratio."
+            }, {
+                "post_id": "HR041",
+                "week": 11,
+                "date": "2025-12-01",
+                "time_ist": "11:30 AM",
+                "theme": "Workforce Trends",
+                "caption": "The rise of AI is changing the workforce forever. How can you prepare your team for the future? We've got you covered.",
+                "content_text": "The rise of AI is changing the workforce forever. How can you prepare your team for the future? We've got you covered. The key to success is not just to replace human jobs with AI, but to use AI to augment human capabilities. This means investing in training and development, and creating a culture of continuous learning. Your team should be able to use AI tools to automate repetitive tasks and focus on higher-level, more strategic work.",
+                "hashtags": "#FutureOfWork #AI #WorkforceTrends #Upskilling #LearningAndDevelopment #HiringRoots",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An abstract image showing a person working on a laptop, with a glowing brain-like object floating above it. The brain-like object represents AI. Square aspect ratio."
+            }, {
+                "post_id": "HR042",
+                "week": 11,
+                "date": "2025-12-02",
+                "time_ist": "02:00 PM",
+                "theme": "Service Spotlight",
+                "caption": "Looking to hire top talent but struggling to find the right fit? Our specialized recruitment services can help you find the best talent for your team.",
+                "content_text": "Finding the right talent is a challenge, especially in a competitive market. Our specialized recruitment services can help you find the best talent for your team. We have a team of experienced recruiters who are experts in finding the right candidates for your business. We also use a data-driven approach to recruitment, which helps us find the best candidates for your business.",
+                "hashtags": "#Recruitment #TalentAcquisition #StaffingSolutions #Hiring #HiringRoots",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, A stylised image of a person standing at a crossroads. One path leads to a bright, glowing, futuristic city, and the other leads to a dark, desolate forest. The person is looking at the bright, glowing city. Square aspect ratio."
+            }, {
+                "post_id": "HR043",
+                "week": 11,
+                "date": "2025-12-04",
+                "time_ist": "10:00 AM",
+                "theme": "HR Insights",
+                "caption": "The great resignation is here. How can you retain your top talent? We've got you covered.",
+                "content_text": "The great resignation is here. How can you retain your top talent? We've got you covered. The key to retaining top talent is not just about salary; it's about creating a great workplace culture. This means providing a flexible work environment, offering a range of benefits, and creating a culture of continuous learning. Your team should feel valued, supported, and challenged. This will help you retain your top talent and attract new ones.",
+                "hashtags": "#GreatResignation #TalentRetention #WorkplaceCulture #HRBestPractices #HiringRoots",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An abstract image showing a person standing in a doorway, with a glowing light coming from the other side. The person is looking at the glowing light, representing the decision to leave their job. Square aspect ratio."
+            }, {
+                "post_id": "HR044",
+                "week": 11,
+                "date": "2025-12-05",
+                "time_ist": "12:00 PM",
+                "theme": "Hiring Tips / Career Advice",
+                "caption": "Looking for a new job? Your resume is your first impression. Here are three simple tweaks to make a powerful first impression on recruiters.",
+                "content_text": "Looking for a new job? Your resume is your first impression. Here are three simple tweaks to make a powerful first impression on recruiters. First, use a clean and professional layout. Second, use strong action verbs to describe your accomplishments. Third, customize your resume for each job application. This will help you stand out from the crowd and land your dream job.",
+                "hashtags": "#ResumeTips #CareerAdvice #JobSearch #PersonalBranding #ProfessionalDevelopment #CareerGrowth",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An image of a hand holding a resume, with a glowing light coming from the resume. The image represents the power of a great resume. Square aspect ratio."
+            }, {
+                "post_id": "HR045",
+                "week": 12,
+                "date": "2025-12-08",
+                "time_ist": "11:30 AM",
+                "theme": "HR Insights",
+                "caption": "Employee burnout is at an all-time high. It's not just about long hours; it's about a lack of support. Here's how managers can make a difference.",
+                "content_text": "Preventing Burnout: A Manager's Guide\n\nEmployee burnout is a serious issue that impacts productivity, morale, and retention. While systemic factors play a role, managers are on the front line and have a unique ability to create a healthier work environment.\n\nThree practical steps every manager can take:\n\n1.  **Prioritise Ruthlessly**: Help your team distinguish between 'urgent' and 'important'. A constantly shifting set of priorities is a major source of stress. Provide clarity and protect your team from unnecessary distractions.\n\n2.  **Model Healthy Boundaries**: If you're sending emails at 10 PM, you're sending a message that this is expected. Log off. Take your vacation time. Encourage your team to do the same. A culture of well-being starts from the top.\n\n3.  **Check In (Like a Human)**: Go beyond the standard \"How's the project going?\". In your 1:1s, ask questions like, \"What's your workload like this week?\" or \"Is there anything I can do to better support you?\". Listen actively and be prepared to take action based on their response.\n\nA supportive manager is the most powerful antidote to burnout. At Hiring Roots, we believe that great leadership is the cornerstone of a great workplace.",
+                "hashtags": "#EmployeeWellbeing #Burnout #MentalHealthAtWork #Leadership #ManagementTips #HealthyWorkplace",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, A calming image of a silhouetted person sitting in a comfortable chair, looking out a window at a serene, abstract landscape. Represents peace and work-life balance. Use a soft palette of #F0F2F5 with a gentle #0F9D58 green accent. 1:1."
+            }, {
+                "post_id": "HR046",
+                "week": 12,
+                "date": "2025-12-09",
+                "time_ist": "02:00 PM",
+                "theme": "Workforce Trends",
+                "caption": "The gig economy is growing rapidly. How can you leverage it to your advantage? We've got you covered.",
+                "content_text": "The gig economy is growing rapidly. How can you leverage it to your advantage? We've got you covered. The gig economy is not just about short-term contracts; it's about a flexible, agile workforce that can help you adapt to changing business needs. We can help you find the right gig workers for your business, whether you need them for a short-term project or a long-term partnership. We also provide a range of services to help you manage your gig workers, including payroll, compliance, and HR.",
+                "hashtags": "#GigEconomy #FutureOfWork #WorkforceTrends #FlexibleWork #HiringRoots",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An abstract image showing a person with multiple hands, each hand holding a different tool, representing the versatility of gig workers. Square aspect ratio."
+            }, {
+                "post_id": "HR047",
+                "week": 12,
+                "date": "2025-12-11",
+                "time_ist": "10:00 AM",
+                "theme": "Service Spotlight",
+                "caption": "Looking to hire top talent but struggling to find the right fit? Our specialized recruitment services can help you find the best talent for your team.",
+                "content_text": "Finding the right talent is a challenge, especially in a competitive market. Our specialized recruitment services can help you find the best talent for your team. We have a team of experienced recruiters who are experts in finding the right candidates for your business. We also use a data-driven approach to recruitment, which helps us find the best candidates for your business.",
+                "hashtags": "#Recruitment #TalentAcquisition #StaffingSolutions #Hiring #HiringRoots",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, A stylised image of a person standing at a crossroads. One path leads to a bright, glowing, futuristic city, and the other leads to a dark, desolate forest. The person is looking at the bright, glowing city. Square aspect ratio."
+            }, {
+                "post_id": "HR048",
+                "week": 12,
+                "date": "2025-12-12",
+                "time_ist": "12:00 PM",
+                "theme": "HR Insights",
+                "caption": "As 2025 comes to a close, we want to extend our heartfelt thanks to our clients, candidates, and partners. Your trust is the foundation of our success. Wishing you a wonderful holiday season!",
+                "content_text": "Reflecting on 2025 with Gratitude\n\nAs the year draws to a close, we at Hiring Roots are taking a moment to reflect on the journey we've shared with all of you.\n\nTo our clients, thank you for trusting us with your most important asset: your people. It has been a privilege to partner with you in building the teams that are driving your success.\n\nTo our candidates, thank you for allowing us to be a part of your career journey. We are inspired by your talent and ambition, and we are honoured to help you find opportunities where you can thrive.\n\nTo our partners and colleagues, thank you for your collaboration and support.\n\n2025 has been a year of change, challenges, and growth in the world of work. We are proud to have navigated it alongside you. We look forward to continuing these partnerships in 2026 and beyond.\n\nWishing you and your loved ones a joyful holiday season and a happy, healthy, and prosperous New Year.",
+                "hashtags": "#HappyHolidays #YearInReview #ThankYou #Gratitude #HiringRoots #HappyNewYear #SeasonGreetings",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An elegant, professional holiday greeting image. It features the abstract shape of a Christmas tree made of glowing, interconnected nodes, representing the network of clients and candidates. Silhouetted professionals are seen admiring it. The colour palette is festive but corporate, using #004AAD blue, #F0F2F5 grey, and a prominent #0F9D58 green for the tree. No text. Square format."
+            }, {
+                "post_id": "HR049",
+                "week": 13,
+                "date": "2025-12-15",
+                "time_ist": "11:30 AM",
+                "theme": "HR Insights",
+                "caption": "Happy new year! As we step into 2026, let's make it a year of growth and innovation. What are your resolutions for your team?",
+                "content_text": "Happy new year! As we step into 2026, let's make it a year of growth and innovation. What are your resolutions for your team? The new year is a great time to set new goals and reflect on the past year. What worked? What didn't? What can you do better? Let's make 2026 a year of growth, innovation, and success.",
+                "hashtags": "#NewYear #2026 #Growth #Innovation #HRInsights #HiringRoots",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, A stylised image of a person standing at a crossroads. One path leads to a bright, glowing, futuristic city, and the other leads to a dark, desolate forest. The person is looking at the bright, glowing city. Square aspect ratio."
+            }, {
+                "post_id": "HR050",
+                "week": 13,
+                "date": "2025-12-16",
+                "time_ist": "02:00 PM",
+                "theme": "HR Insights",
+                "caption": "The great resignation is here. How can you retain your top talent? We've got you covered.",
+                "content_text": "The great resignation is here. How can you retain your top talent? We've got you covered. The key to retaining top talent is not just about salary; it's about creating a great workplace culture. This means providing a flexible work environment, offering a range of benefits, and creating a culture of continuous learning. Your team should feel valued, supported, and challenged. This will help you retain your top talent and attract new ones.",
+                "hashtags": "#GreatResignation #TalentRetention #WorkplaceCulture #HRBestPractices #HiringRoots",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An abstract image showing a person standing in a doorway, with a glowing light coming from the other side. The person is looking at the glowing light, representing the decision to leave their job. Square aspect ratio."
+            }, {
+                "post_id": "HR051",
+                "week": 13,
+                "date": "2025-12-18",
+                "time_ist": "10:00 AM",
+                "theme": "Service Spotlight",
+                "caption": "Looking to hire top talent but struggling to find the right fit? Our specialized recruitment services can help you find the best talent for your team.",
+                "content_text": "Finding the right talent is a challenge, especially in a competitive market. Our specialized recruitment services can help you find the best talent for your team. We have a team of experienced recruiters who are experts in finding the right candidates for your business. We also use a data-driven approach to recruitment, which helps us find the best candidates for your business.",
+                "hashtags": "#Recruitment #TalentAcquisition #StaffingSolutions #Hiring #HiringRoots",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, A stylised image of a person standing at a crossroads. One path leads to a bright, glowing, futuristic city, and the other leads to a dark, desolate forest. The person is looking at the bright, glowing city. Square aspect ratio."
+            }, {
+                "post_id": "HR052",
+                "week": 13,
+                "date": "2025-12-19",
+                "time_ist": "12:00 PM",
+                "theme": "Client Success / Case Study",
+                "caption": "How do you find the right talent for your business in a competitive market? We helped a client find the right fit for their team. Read on to find out more.",
+                "content_text": "Finding the right talent is a challenge, especially in a competitive market. We helped a client find the right fit for their team. We used a data-driven approach to recruitment, which helped us find the best candidates for their business. We also provided them with a dedicated team of recruiters, who worked closely with them to understand their needs and find the right talent. Our client was able to find the right talent for their business and achieve their business goals.",
+                "hashtags": "#ClientSuccess #CaseStudy #Recruitment #TalentAcquisition #StaffingSolutions #Hiring #HiringRoots",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An image of two people shaking hands, with a stylised 'thumbs-up' icon in the background. The image represents the successful partnership between Hiring Roots and their client. Square aspect ratio."
+            }, {
+                "post_id": "HR053",
+                "week": 14,
+                "date": "2025-12-22",
+                "time_ist": "11:30 AM",
+                "theme": "Workforce Trends",
+                "caption": "The future of work is not just about technology; it's about people. How can you prepare your team for the future? We've got you covered.",
+                "content_text": "The future of work is not just about technology; it's about people. How can you prepare your team for the future? We've got you covered. The key to success is not just to replace human jobs with AI, but to use AI to augment human capabilities. This means investing in training and development, and creating a culture of continuous learning. Your team should be able to use AI tools to automate repetitive tasks and focus on higher-level, more strategic work.",
+                "hashtags": "#FutureOfWork #AI #WorkforceTrends #Upskilling #LearningAndDevelopment #HiringRoots",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An abstract image showing a person working on a laptop, with a glowing brain-like object floating above it. The brain-like object represents AI. Square aspect ratio."
+            }, {
+                "post_id": "HR054",
+                "week": 14,
+                "date": "2025-12-23",
+                "time_ist": "02:00 PM",
+                "theme": "HR Insights",
+                "caption": "Onboarding is more than just paperwork. A strong first week can improve employee retention by over 80%. Are you getting it right?",
+                "content_text": "The First Week: Your Most Critical Retention Tool\n\nThe onboarding experience sets the tone for an employee's entire journey with your company. A great first week makes new hires feel welcomed, prepared, and excited for their new role.\n\nElements of a world-class onboarding experience:\n\n- **Day 1: The Welcome**: Their desk and equipment should be ready. A welcome kit, a team lunch, and a clear schedule for the week shows you've prepared for their arrival.\n\n- **Structured Learning**: Don't just throw them in the deep end. Provide a structured plan for their first few weeks that mixes self-learning with guided sessions on your company's culture, tools, and processes.\n\n- **Early Connections**: Assign a mentor or 'buddy' from outside their immediate team to help them navigate the social landscape of the company.\n\n- **Clear First Goals**: Set a clear, achievable 30-day goal. This gives them a sense of purpose and allows for an early win.\n\nInvesting in a great onboarding experience is investing in long-term success.",
+                "hashtags": "#Onboarding #EmployeeExperience #HRBestPractices #TalentManagement #NewHire #PeopleFirst",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An image of a silhouetted person being handed a key that unlocks a door labelled 'Success'. The person handing the key is part of a welcoming team. The key and door handle are glowing. 1:1 ratio."
+            }, {
+                "post_id": "HR055",
+                "week": 14,
+                "date": "2025-12-25",
+                "time_ist": "10:00 AM",
+                "theme": "Hiring Tips / Career Advice",
+                "caption": "Looking for a new job? Your resume is your first impression. Here are three simple tweaks to make a powerful first impression on recruiters.",
+                "content_text": "Looking for a new job? Your resume is your first impression. Here are three simple tweaks to make a powerful first impression on recruiters. First, use a clean and professional layout. Second, use strong action verbs to describe your accomplishments. Third, customize your resume for each job application. This will help you stand out from the crowd and land your dream job.",
+                "hashtags": "#ResumeTips #CareerAdvice #JobSearch #PersonalBranding #ProfessionalDevelopment #CareerGrowth",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An image of a hand holding a resume, with a glowing light coming from the resume. The image represents the power of a great resume. Square aspect ratio."
+            }, {
+                "post_id": "HR056",
+                "week": 14,
+                "date": "2025-12-26",
+                "time_ist": "12:00 PM",
+                "theme": "Client Success / Case Study",
+                "caption": "How do you find the right talent for your business in a competitive market? We helped a client find the right fit for their team. Read on to find out more.",
+                "content_text": "Finding the right talent is a challenge, especially in a competitive market. We helped a client find the right fit for their team. We used a data-driven approach to recruitment, which helped us find the best candidates for their business. We also provided them with a dedicated team of recruiters, who worked closely with them to understand their needs and find the right talent. Our client was able to find the right talent for their business and achieve their business goals.",
+                "hashtags": "#ClientSuccess #CaseStudy #Recruitment #TalentAcquisition #StaffingSolutions #Hiring #HiringRoots",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An image of two people shaking hands, with a stylised 'thumbs-up' icon in the background. The image represents the successful partnership between Hiring Roots and their client. Square aspect ratio."
+            }, {
+                "post_id": "HR057",
+                "week": 15,
+                "date": "2025-12-29",
+                "time_ist": "11:30 AM",
+                "theme": "Workforce Trends",
+                "caption": "The gig economy is growing rapidly. How can you leverage it to your advantage? We've got you covered.",
+                "content_text": "The gig economy is growing rapidly. How can you leverage it to your advantage? We've got you covered. The gig economy is not just about short-term contracts; it's about a flexible, agile workforce that can help you adapt to changing business needs. We can help you find the right gig workers for your business, whether you need them for a short-term project or a long-term partnership. We also provide a range of services to help you manage your gig workers, including payroll, compliance, and HR.",
+                "hashtags": "#GigEconomy #FutureOfWork #WorkforceTrends #FlexibleWork #HiringRoots",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An abstract image showing a person with multiple hands, each hand holding a different tool, representing the versatility of gig workers. Square aspect ratio."
+            }, {
+                "post_id": "HR058",
+                "week": 15,
+                "date": "2025-12-30",
+                "time_ist": "02:00 PM",
+                "theme": "HR Insights",
+                "caption": "Onboarding is more than just paperwork. A strong first week can improve employee retention by over 80%. Are you getting it right?",
+                "content_text": "The First Week: Your Most Critical Retention Tool\n\nThe onboarding experience sets the tone for an employee's entire journey with your company. A great first week makes new hires feel welcomed, prepared, and excited for their new role.\n\nElements of a world-class onboarding experience:\n\n- **Day 1: The Welcome**: Their desk and equipment should be ready. A welcome kit, a team lunch, and a clear schedule for the week shows you've prepared for their arrival.\n\n- **Structured Learning**: Don't just throw them in the deep end. Provide a structured plan for their first few weeks that mixes self-learning with guided sessions on your company's culture, tools, and processes.\n\n- **Early Connections**: Assign a mentor or 'buddy' from outside their immediate team to help them navigate the social landscape of the company.\n\n- **Clear First Goals**: Set a clear, achievable 30-day goal. This gives them a sense of purpose and allows for an early win.\n\nInvesting in a great onboarding experience is investing in long-term success.",
+                "hashtags": "#Onboarding #EmployeeExperience #HRBestPractices #TalentManagement #NewHire #PeopleFirst",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An image of a silhouetted person being handed a key that unlocks a door labelled 'Success'. The person handing the key is part of a welcoming team. The key and door handle are glowing. 1:1 ratio."
+            }, {
+                "post_id": "HR059",
+                "week": 15,
+                "date": "2026-01-01",
+                "time_ist": "10:00 AM",
+                "theme": "HR Insights",
+                "caption": "The great resignation is here. How can you retain your top talent? We've got you covered.",
+                "content_text": "The great resignation is here. How can you retain your top talent? We've got you covered. The key to retaining top talent is not just about salary; it's about creating a great workplace culture. This means providing a flexible work environment, offering a range of benefits, and creating a culture of continuous learning. Your team should feel valued, supported, and challenged. This will help you retain your top talent and attract new ones.",
+                "hashtags": "#GreatResignation #TalentRetention #WorkplaceCulture #HRBestPractices #HiringRoots",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An abstract image showing a person standing in a doorway, with a glowing light coming from the other side. The person is looking at the glowing light, representing the decision to leave their job. Square aspect ratio."
+            }, {
+                "post_id": "HR060",
+                "week": 15,
+                "date": "2026-01-02",
+                "time_ist": "12:00 PM",
+                "theme": "Hiring Tips / Career Advice",
+                "caption": "Looking for a new job? Your resume is your first impression. Here are three simple tweaks to make a powerful first impression on recruiters.",
+                "content_text": "Looking for a new job? Your resume is your first impression. Here are three simple tweaks to make a powerful first impression on recruiters. First, use a clean and professional layout. Second, use strong action verbs to describe your accomplishments. Third, customize your resume for each job application. This will help you stand out from the crowd and land your dream job.",
+                "hashtags": "#ResumeTips #CareerAdvice #JobSearch #PersonalBranding #ProfessionalDevelopment #CareerGrowth",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An image of a hand holding a resume, with a glowing light coming from the resume. The image represents the power of a great resume. Square aspect ratio."
+            }, {
+                "post_id": "HR061",
+                "week": 16,
+                "date": "2026-01-05",
+                "time_ist": "11:30 AM",
+                "theme": "Workforce Trends",
+                "caption": "The future of work is not just about technology; it's about people. How can you prepare your team for the future? We've got you covered.",
+                "content_text": "The future of work is not just about technology; it's about people. How can you prepare your team for the future? We've got you covered. The key to success is not just to replace human jobs with AI, but to use AI to augment human capabilities. This means investing in training and development, and creating a culture of continuous learning. Your team should be able to use AI tools to automate repetitive tasks and focus on higher-level, more strategic work.",
+                "hashtags": "#FutureOfWork #AI #WorkforceTrends #Upskilling #LearningAndDevelopment #HiringRoots",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An abstract image showing a person working on a laptop, with a glowing brain-like object floating above it. The brain-like object represents AI. Square aspect ratio."
+            }, {
+                "post_id": "HR062",
+                "week": 16,
+                "date": "2026-01-06",
+                "time_ist": "02:00 PM",
+                "theme": "Service Spotlight",
+                "caption": "Struggling to find the right talent for your business? Our direct hiring services can help you find the best talent for your team.",
+                "content_text": "Finding the right talent is a challenge, especially in a competitive market. Our direct hiring services can help you find the best talent for your team. We have a team of experienced recruiters who are experts in finding the right candidates for your business. We also use a data-driven approach to recruitment, which helps us find the best candidates for your business.",
+                "hashtags": "#DirectHiring #Recruitment #TalentAcquisition #StaffingSolutions #Hiring #HiringRoots",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An image of a person holding a magnifying glass, looking at a group of people. The magnifying glass is glowing, representing the ability to find the right talent. Square aspect ratio."
+            }, {
+                "post_id": "HR063",
+                "week": 16,
+                "date": "2026-01-08",
+                "time_ist": "10:00 AM",
+                "theme": "HR Insights",
+                "caption": "The great resignation is here. How can you retain your top talent? We've got you covered.",
+                "content_text": "The great resignation is here. How can you retain your top talent? We've got you covered. The key to retaining top talent is not just about salary; it's about creating a great workplace culture. This means providing a flexible work environment, offering a range of benefits, and creating a culture of continuous learning. Your team should feel valued, supported, and challenged. This will help you retain your top talent and attract new ones.",
+                "hashtags": "#GreatResignation #TalentRetention #WorkplaceCulture #HRBestPractices #HiringRoots",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An abstract image showing a person standing in a doorway, with a glowing light coming from the other side. The person is looking at the glowing light, representing the decision to leave their job. Square aspect ratio."
+            }, {
+                "post_id": "HR064",
+                "week": 16,
+                "date": "2026-01-09",
+                "time_ist": "12:00 PM",
+                "theme": "Hiring Tips / Career Advice",
+                "caption": "Looking for a new job? Your resume is your first impression. Here are three simple tweaks to make a powerful first impression on recruiters.",
+                "content_text": "Looking for a new job? Your resume is your first impression. Here are three simple tweaks to make a powerful first impression on recruiters. First, use a clean and professional layout. Second, use strong action verbs to describe your accomplishments. Third, customize your resume for each job application. This will help you stand out from the crowd and land your dream job.",
+                "hashtags": "#ResumeTips #CareerAdvice #JobSearch #PersonalBranding #ProfessionalDevelopment #CareerGrowth",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An image of a hand holding a resume, with a glowing light coming from the resume. The image represents the power of a great resume. Square aspect ratio."
+            }, {
+                "post_id": "HR065",
+                "week": 17,
+                "date": "2026-01-12",
+                "time_ist": "11:30 AM",
+                "theme": "Workforce Trends",
+                "caption": "The gig economy is growing rapidly. How can you leverage it to your advantage? We've got you covered.",
+                "content_text": "The gig economy is growing rapidly. How can you leverage it to your advantage? We've got you covered. The gig economy is not just about short-term contracts; it's about a flexible, agile workforce that can help you adapt to changing business needs. We can help you find the right gig workers for your business, whether you need them for a short-term project or a long-term partnership. We also provide a range of services to help you manage your gig workers, including payroll, compliance, and HR.",
+                "hashtags": "#GigEconomy #FutureOfWork #WorkforceTrends #FlexibleWork #HiringRoots",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An abstract image showing a person with multiple hands, each hand holding a different tool, representing the versatility of gig workers. Square aspect ratio."
+            }, {
+                "post_id": "HR066",
+                "week": 17,
+                "date": "2026-01-13",
+                "time_ist": "02:00 PM",
+                "theme": "HR Insights",
+                "caption": "Onboarding is more than just paperwork. A strong first week can improve employee retention by over 80%. Are you getting it right?",
+                "content_text": "The First Week: Your Most Critical Retention Tool\n\nThe onboarding experience sets the tone for an employee's entire journey with your company. A great first week makes new hires feel welcomed, prepared, and excited for their new role.\n\nElements of a world-class onboarding experience:\n\n- **Day 1: The Welcome**: Their desk and equipment should be ready. A welcome kit, a team lunch, and a clear schedule for the week shows you've prepared for their arrival.\n\n- **Structured Learning**: Don't just throw them in the deep end. Provide a structured plan for their first few weeks that mixes self-learning with guided sessions on your company's culture, tools, and processes.\n\n- **Early Connections**: Assign a mentor or 'buddy' from outside their immediate team to help them navigate the social landscape of the company.\n\n- **Clear First Goals**: Set a clear, achievable 30-day goal. This gives them a sense of purpose and allows for an early win.\n\nInvesting in a great onboarding experience is investing in long-term success.",
+                "hashtags": "#Onboarding #EmployeeExperience #HRBestPractices #TalentManagement #NewHire #PeopleFirst",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An image of a silhouetted person being handed a key that unlocks a door labelled 'Success'. The person handing the key is part of a welcoming team. The key and door handle are glowing. 1:1 ratio."
+            }, {
+                "post_id": "HR067",
+                "week": 17,
+                "date": "2026-01-15",
+                "time_ist": "10:00 AM",
+                "theme": "HR Insights",
+                "caption": "The great resignation is here. How can you retain your top talent? We've got you covered.",
+                "content_text": "The great resignation is here. How can you retain your top talent? We've got you covered. The key to retaining top talent is not just about salary; it's about creating a great workplace culture. This means providing a flexible work environment, offering a range of benefits, and creating a culture of continuous learning. Your team should feel valued, supported, and challenged. This will help you retain your top talent and attract new ones.",
+                "hashtags": "#GreatResignation #TalentRetention #WorkplaceCulture #HRBestPractices #HiringRoots",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An abstract image showing a person standing in a doorway, with a glowing light coming from the other side. The person is looking at the glowing light, representing the decision to leave their job. Square aspect ratio."
+            }, {
+                "post_id": "HR068",
+                "week": 17,
+                "date": "2026-01-16",
+                "time_ist": "12:00 PM",
+                "theme": "Hiring Tips / Career Advice",
+                "caption": "Looking for a new job? Your resume is your first impression. Here are three simple tweaks to make a powerful first impression on recruiters.",
+                "content_text": "Looking for a new job? Your resume is your first impression. Here are three simple tweaks to make a powerful first impression on recruiters. First, use a clean and professional layout. Second, use strong action verbs to describe your accomplishments. Third, customize your resume for each job application. This will help you stand out from the crowd and land your dream job.",
+                "hashtags": "#ResumeTips #CareerAdvice #JobSearch #PersonalBranding #ProfessionalDevelopment #CareerGrowth",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An image of a hand holding a resume, with a glowing light coming from the resume. The image represents the power of a great resume. Square aspect ratio."
+            }, {
+                "post_id": "HR069",
+                "week": 18,
+                "date": "2026-01-19",
+                "time_ist": "11:30 AM",
+                "theme": "Workforce Trends",
+                "caption": "The future of work is not just about technology; it's about people. How can you prepare your team for the future? We've got you covered.",
+                "content_text": "The future of work is not just about technology; it's about people. How can you prepare your team for the future? We've got you covered. The key to success is not just to replace human jobs with AI, but to use AI to augment human capabilities. This means investing in training and development, and creating a culture of continuous learning. Your team should be able to use AI tools to automate repetitive tasks and focus on higher-level, more strategic work.",
+                "hashtags": "#FutureOfWork #AI #WorkforceTrends #Upskilling #LearningAndDevelopment #HiringRoots",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An abstract image showing a person working on a laptop, with a glowing brain-like object floating above it. The brain-like object represents AI. Square aspect ratio."
+            }, {
+                "post_id": "HR070",
+                "week": 18,
+                "date": "2026-01-20",
+                "time_ist": "02:00 PM",
+                "theme": "Service Spotlight",
+                "caption": "Struggling to find the right talent for your business? Our direct hiring services can help you find the best talent for your team.",
+                "content_text": "Finding the right talent is a challenge, especially in a competitive market. Our direct hiring services can help you find the best talent for your team. We have a team of experienced recruiters who are experts in finding the right candidates for your business. We also use a data-driven approach to recruitment, which helps us find the best candidates for your business.",
+                "hashtags": "#DirectHiring #Recruitment #TalentAcquisition #StaffingSolutions #Hiring #HiringRoots",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An image of a person holding a magnifying glass, looking at a group of people. The magnifying glass is glowing, representing the ability to find the right talent. Square aspect ratio."
+            }, {
+                "post_id": "HR071",
+                "week": 18,
+                "date": "2026-01-22",
+                "time_ist": "10:00 AM",
+                "theme": "HR Insights",
+                "caption": "The great resignation is here. How can you retain your top talent? We've got you covered.",
+                "content_text": "The great resignation is here. How can you retain your top talent? We've got you covered. The key to retaining top talent is not just about salary; it's about creating a great workplace culture. This means providing a flexible work environment, offering a range of benefits, and creating a culture of continuous learning. Your team should feel valued, supported, and challenged. This will help you retain your top talent and attract new ones.",
+                "hashtags": "#GreatResignation #TalentRetention #WorkplaceCulture #HRBestPractices #HiringRoots",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An abstract image showing a person standing in a doorway, with a glowing light coming from the other side. The person is looking at the glowing light, representing the decision to leave their job. Square aspect ratio."
+            }, {
+                "post_id": "HR072",
+                "week": 18,
+                "date": "2026-01-23",
+                "time_ist": "12:00 PM",
+                "theme": "Client Success / Case Study",
+                "caption": "How do you find the right talent for your business in a competitive market? We helped a client find the right fit for their team. Read on to find out more.",
+                "content_text": "Finding the right talent is a challenge, especially in a competitive market. We helped a client find the right fit for their team. We used a data-driven approach to recruitment, which helped us find the best candidates for their business. We also provided them with a dedicated team of recruiters, who worked closely with them to understand their needs and find the right talent. Our client was able to find the right talent for their business and achieve their business goals.",
+                "hashtags": "#ClientSuccess #CaseStudy #Recruitment #TalentAcquisition #StaffingSolutions #Hiring #HiringRoots",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An image of two people shaking hands, with a stylised 'thumbs-up' icon in the background. The image represents the successful partnership between Hiring Roots and their client. Square aspect ratio."
+            }, {
+                "post_id": "HR073",
+                "week": 19,
+                "date": "2026-01-26",
+                "time_ist": "11:30 AM",
+                "theme": "HR Insights",
+                "caption": "Employee burnout is at an all-time high. It's not just about long hours; it's about a lack of support. Here's how managers can make a difference.",
+                "content_text": "Preventing Burnout: A Manager's Guide\n\nEmployee burnout is a serious issue that impacts productivity, morale, and retention. While systemic factors play a role, managers are on the front line and have a unique ability to create a healthier work environment.\n\nThree practical steps every manager can take:\n\n1.  **Prioritise Ruthlessly**: Help your team distinguish between 'urgent' and 'important'. A constantly shifting set of priorities is a major source of stress. Provide clarity and protect your team from unnecessary distractions.\n\n2.  **Model Healthy Boundaries**: If you're sending emails at 10 PM, you're sending a message that this is expected. Log off. Take your vacation time. Encourage your team to do the same. A culture of well-being starts from the top.\n\n3.  **Check In (Like a Human)**: Go beyond the standard \"How's the project going?\". In your 1:1s, ask questions like, \"What's your workload like this week?\" or \"Is there anything I can do to better support you?\". Listen actively and be prepared to take action based on their response.\n\nA supportive manager is the most powerful antidote to burnout. At Hiring Roots, we believe that great leadership is the cornerstone of a great workplace.",
+                "hashtags": "#EmployeeWellbeing #Burnout #MentalHealthAtWork #Leadership #ManagementTips #HealthyWorkplace",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, A calming image of a silhouetted person sitting in a comfortable chair, looking out a window at a serene, abstract landscape. Represents peace and work-life balance. Use a soft palette of #F0F2F5 with a gentle #0F9D58 green accent. 1:1."
+            }, {
+                "post_id": "HR074",
+                "week": 19,
+                "date": "2026-01-27",
+                "time_ist": "02:00 PM",
+                "theme": "Workforce Trends",
+                "caption": "The gig economy is growing rapidly. How can you leverage it to your advantage? We've got you covered.",
+                "content_text": "The gig economy is growing rapidly. How can you leverage it to your advantage? We've got you covered. The gig economy is not just about short-term contracts; it's about a flexible, agile workforce that can help you adapt to changing business needs. We can help you find the right gig workers for your business, whether you need them for a short-term project or a long-term partnership. We also provide a range of services to help you manage your gig workers, including payroll, compliance, and HR.",
+                "hashtags": "#GigEconomy #FutureOfWork #WorkforceTrends #FlexibleWork #HiringRoots",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An abstract image showing a person with multiple hands, each hand holding a different tool, representing the versatility of gig workers. Square aspect ratio."
+            }, {
+                "post_id": "HR075",
+                "week": 19,
+                "date": "2026-01-29",
+                "time_ist": "10:00 AM",
+                "theme": "Service Spotlight",
+                "caption": "Looking to hire top talent but struggling to find the right fit? Our specialized recruitment services can help you find the best talent for your team.",
+                "content_text": "Finding the right talent is a challenge, especially in a competitive market. Our specialized recruitment services can help you find the best talent for your team. We have a team of experienced recruiters who are experts in finding the right candidates for your business. We also use a data-driven approach to recruitment, which helps us find the best candidates for your business.",
+                "hashtags": "#Recruitment #TalentAcquisition #StaffingSolutions #Hiring #HiringRoots",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, A stylised image of a person standing at a crossroads. One path leads to a bright, glowing, futuristic city, and the other leads to a dark, desolate forest. The person is looking at the bright, glowing city. Square aspect ratio."
+            }, {
+                "post_id": "HR076",
+                "week": 19,
+                "date": "2026-01-30",
+                "time_ist": "12:00 PM",
+                "theme": "Hiring Tips / Career Advice",
+                "caption": "Looking for a new job? Your resume is your first impression. Here are three simple tweaks to make a powerful first impression on recruiters.",
+                "content_text": "Looking for a new job? Your resume is your first impression. Here are three simple tweaks to make a powerful first impression on recruiters. First, use a clean and professional layout. Second, use strong action verbs to describe your accomplishments. Third, customize your resume for each job application. This will help you stand out from the crowd and land your dream job.",
+                "hashtags": "#ResumeTips #CareerAdvice #JobSearch #PersonalBranding #ProfessionalDevelopment #CareerGrowth",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An image of a hand holding a resume, with a glowing light coming from the resume. The image represents the power of a great resume. Square aspect ratio."
+            }, {
+                "post_id": "HR077",
+                "week": 20,
+                "date": "2026-02-02",
+                "time_ist": "11:30 AM",
+                "theme": "Workforce Trends",
+                "caption": "The future of work is not just about technology; it's about people. How can you prepare your team for the future? We've got you covered.",
+                "content_text": "The future of work is not just about technology; it's about people. How can you prepare your team for the future? We've got you covered. The key to success is not just to replace human jobs with AI, but to use AI to augment human capabilities. This means investing in training and development, and creating a culture of continuous learning. Your team should be able to use AI tools to automate repetitive tasks and focus on higher-level, more strategic work.",
+                "hashtags": "#FutureOfWork #AI #WorkforceTrends #Upskilling #LearningAndDevelopment #HiringRoots",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An abstract image showing a person working on a laptop, with a glowing brain-like object floating above it. The brain-like object represents AI. Square aspect ratio."
+            }, {
+                "post_id": "HR078",
+                "week": 20,
+                "date": "2026-02-03",
+                "time_ist": "02:00 PM",
+                "theme": "HR Insights",
+                "caption": "Onboarding is more than just paperwork. A strong first week can improve employee retention by over 80%. Are you getting it right?",
+                "content_text": "The First Week: Your Most Critical Retention Tool\n\nThe onboarding experience sets the tone for an employee's entire journey with your company. A great first week makes new hires feel welcomed, prepared, and excited for their new role.\n\nElements of a world-class onboarding experience:\n\n- **Day 1: The Welcome**: Their desk and equipment should be ready. A welcome kit, a team lunch, and a clear schedule for the week shows you've prepared for their arrival.\n\n- **Structured Learning**: Don't just throw them in the deep end. Provide a structured plan for their first few weeks that mixes self-learning with guided sessions on your company's culture, tools, and processes.\n\n- **Early Connections**: Assign a mentor or 'buddy' from outside their immediate team to help them navigate the social landscape of the company.\n\n- **Clear First Goals**: Set a clear, achievable 30-day goal. This gives them a sense of purpose and allows for an early win.\n\nInvesting in a great onboarding experience is investing in long-term success.",
+                "hashtags": "#Onboarding #EmployeeExperience #HRBestPractices #TalentManagement #NewHire #PeopleFirst",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An image of a silhouetted person being handed a key that unlocks a door labelled 'Success'. The person handing the key is part of a welcoming team. The key and door handle are glowing. 1:1 ratio."
+            }, {
+                "post_id": "HR079",
+                "week": 20,
+                "date": "2026-02-05",
+                "time_ist": "10:00 AM",
+                "theme": "Hiring Tips / Career Advice",
+                "caption": "Looking for a new job? Your resume is your first impression. Here are three simple tweaks to make a powerful first impression on recruiters.",
+                "content_text": "Looking for a new job? Your resume is your first impression. Here are three simple tweaks to make a powerful first impression on recruiters. First, use a clean and professional layout. Second, use strong action verbs to describe your accomplishments. Third, customize your resume for each job application. This will help you stand out from the crowd and land your dream job.",
+                "hashtags": "#ResumeTips #CareerAdvice #JobSearch #PersonalBranding #ProfessionalDevelopment #CareerGrowth",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An image of a hand holding a resume, with a glowing light coming from the resume. The image represents the power of a great resume. Square aspect ratio."
+            }, {
+                "post_id": "HR080",
+                "week": 20,
+                "date": "2026-02-06",
+                "time_ist": "12:00 PM",
+                "theme": "Client Success / Case Study",
+                "caption": "How do you find the right talent for your business in a competitive market? We helped a client find the right fit for their team. Read on to find out more.",
+                "content_text": "Finding the right talent is a challenge, especially in a competitive market. We helped a client find the right fit for their team. We used a data-driven approach to recruitment, which helped us find the best candidates for their business. We also provided them with a dedicated team of recruiters, who worked closely with them to understand their needs and find the right talent. Our client was able to find the right talent for their business and achieve their business goals.",
+                "hashtags": "#ClientSuccess #CaseStudy #Recruitment #TalentAcquisition #StaffingSolutions #Hiring #HiringRoots",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An image of two people shaking hands, with a stylised 'thumbs-up' icon in the background. The image represents the successful partnership between Hiring Roots and their client. Square aspect ratio."
+            }, {
+                "post_id": "HR081",
+                "week": 21,
+                "date": "2026-02-09",
+                "time_ist": "11:30 AM",
+                "theme": "Workforce Trends",
+                "caption": "The gig economy is growing rapidly. How can you leverage it to your advantage? We've got you covered.",
+                "content_text": "The gig economy is growing rapidly. How can you leverage it to your advantage? We've got you covered. The gig economy is not just about short-term contracts; it's about a flexible, agile workforce that can help you adapt to changing business needs. We can help you find the right gig workers for your business, whether you need them for a short-term project or a long-term partnership. We also provide a range of services to help you manage your gig workers, including payroll, compliance, and HR.",
+                "hashtags": "#GigEconomy #FutureOfWork #WorkforceTrends #FlexibleWork #HiringRoots",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An abstract image showing a person with multiple hands, each hand holding a different tool, representing the versatility of gig workers. Square aspect ratio."
+            }, {
+                "post_id": "HR082",
+                "week": 21,
+                "date": "2026-02-10",
+                "time_ist": "02:00 PM",
+                "theme": "HR Insights",
+                "caption": "Onboarding is more than just paperwork. A strong first week can improve employee retention by over 80%. Are you getting it right?",
+                "content_text": "The First Week: Your Most Critical Retention Tool\n\nThe onboarding experience sets the tone for an employee's entire journey with your company. A great first week makes new hires feel welcomed, prepared, and excited for their new role.\n\nElements of a world-class onboarding experience:\n\n- **Day 1: The Welcome**: Their desk and equipment should be ready. A welcome kit, a team lunch, and a clear schedule for the week shows you've prepared for their arrival.\n\n- **Structured Learning**: Don't just throw them in the deep end. Provide a structured plan for their first few weeks that mixes self-learning with guided sessions on your company's culture, tools, and processes.\n\n- **Early Connections**: Assign a mentor or 'buddy' from outside their immediate team to help them navigate the social landscape of the company.\n\n- **Clear First Goals**: Set a clear, achievable 30-day goal. This gives them a sense of purpose and allows for an early win.\n\nInvesting in a great onboarding experience is investing in long-term success.",
+                "hashtags": "#Onboarding #EmployeeExperience #HRBestPractices #TalentManagement #NewHire #PeopleFirst",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An image of a silhouetted person being handed a key that unlocks a door labelled 'Success'. The person handing the key is part of a welcoming team. The key and door handle are glowing. 1:1 ratio."
+            }, {
+                "post_id": "HR083",
+                "week": 21,
+                "date": "2026-02-12",
+                "time_ist": "10:00 AM",
+                "theme": "HR Insights",
+                "caption": "The great resignation is here. How can you retain your top talent? We've got you covered.",
+                "content_text": "The great resignation is here. How can you retain your top talent? We've got you covered. The key to retaining top talent is not just about salary; it's about creating a great workplace culture. This means providing a flexible work environment, offering a range of benefits, and creating a culture of continuous learning. Your team should feel valued, supported, and challenged. This will help you retain your top talent and attract new ones.",
+                "hashtags": "#GreatResignation #TalentRetention #WorkplaceCulture #HRBestPractices #HiringRoots",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An abstract image showing a person standing in a doorway, with a glowing light coming from the other side. The person is looking at the glowing light, representing the decision to leave their job. Square aspect ratio."
+            }, {
+                "post_id": "HR084",
+                "week": 21,
+                "date": "2026-02-13",
+                "time_ist": "12:00 PM",
+                "theme": "Hiring Tips / Career Advice",
+                "caption": "Looking for a new job? Your resume is your first impression. Here are three simple tweaks to make a powerful first impression on recruiters.",
+                "content_text": "Looking for a new job? Your resume is your first impression. Here are three simple tweaks to make a powerful first impression on recruiters. First, use a clean and professional layout. Second, use strong action verbs to describe your accomplishments. Third, customize your resume for each job application. This will help you stand out from the crowd and land your dream job.",
+                "hashtags": "#ResumeTips #CareerAdvice #JobSearch #PersonalBranding #ProfessionalDevelopment #CareerGrowth",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An image of a hand holding a resume, with a glowing light coming from the resume. The image represents the power of a great resume. Square aspect ratio."
+            }, {
+                "post_id": "HR085",
+                "week": 22,
+                "date": "2026-02-16",
+                "time_ist": "11:30 AM",
+                "theme": "Workforce Trends",
+                "caption": "The future of work is not just about technology; it's about people. How can you prepare your team for the future? We've got you covered.",
+                "content_text": "The future of work is not just about technology; it's about people. How can you prepare your team for the future? We've got you covered. The key to success is not just to replace human jobs with AI, but to use AI to augment human capabilities. This means investing in training and development, and creating a culture of continuous learning. Your team should be able to use AI tools to automate repetitive tasks and focus on higher-level, more strategic work.",
+                "hashtags": "#FutureOfWork #AI #WorkforceTrends #Upskilling #LearningAndDevelopment #HiringRoots",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An abstract image showing a person working on a laptop, with a glowing brain-like object floating above it. The brain-like object represents AI. Square aspect ratio."
+            }, {
+                "post_id": "HR086",
+                "week": 22,
+                "date": "2026-02-17",
+                "time_ist": "02:00 PM",
+                "theme": "Service Spotlight",
+                "caption": "Struggling to find the right talent for your business? Our direct hiring services can help you find the best talent for your team.",
+                "content_text": "Finding the right talent is a challenge, especially in a competitive market. Our direct hiring services can help you find the best talent for your team. We have a team of experienced recruiters who are experts in finding the right candidates for your business. We also use a data-driven approach to recruitment, which helps us find the best candidates for your business.",
+                "hashtags": "#DirectHiring #Recruitment #TalentAcquisition #StaffingSolutions #Hiring #HiringRoots",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An image of a person holding a magnifying glass, looking at a group of people. The magnifying glass is glowing, representing the ability to find the right talent. Square aspect ratio."
+            }, {
+                "post_id": "HR087",
+                "week": 22,
+                "date": "2026-02-19",
+                "time_ist": "10:00 AM",
+                "theme": "HR Insights",
+                "caption": "The great resignation is here. How can you retain your top talent? We've got you covered.",
+                "content_text": "The great resignation is here. How can you retain your top talent? We've got you covered. The key to retaining top talent is not just about salary; it's about creating a great workplace culture. This means providing a flexible work environment, offering a range of benefits, and creating a culture of continuous learning. Your team should feel valued, supported, and challenged. This will help you retain your top talent and attract new ones.",
+                "hashtags": "#GreatResignation #TalentRetention #WorkplaceCulture #HRBestPractices #HiringRoots",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An abstract image showing a person standing in a doorway, with a glowing light coming from the other side. The person is looking at the glowing light, representing the decision to leave their job. Square aspect ratio."
+            }, {
+                "post_id": "HR088",
+                "week": 22,
+                "date": "2026-02-20",
+                "time_ist": "12:00 PM",
+                "theme": "Client Success / Case Study",
+                "caption": "How do you find the right talent for your business in a competitive market? We helped a client find the right fit for their team. Read on to find out more.",
+                "content_text": "Finding the right talent is a challenge, especially in a competitive market. We helped a client find the right fit for their team. We used a data-driven approach to recruitment, which helped us find the best candidates for their business. We also provided them with a dedicated team of recruiters, who worked closely with them to understand their needs and find the right talent. Our client was able to find the right talent for their business and achieve their business goals.",
+                "hashtags": "#ClientSuccess #CaseStudy #Recruitment #TalentAcquisition #StaffingSolutions #Hiring #HiringRoots",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An image of two people shaking hands, with a stylised 'thumbs-up' icon in the background. The image represents the successful partnership between Hiring Roots and their client. Square aspect ratio."
+            }, {
+                "post_id": "HR089",
+                "week": 23,
+                "date": "2026-02-23",
+                "time_ist": "11:30 AM",
+                "theme": "Workforce Trends",
+                "caption": "The gig economy is growing rapidly. How can you leverage it to your advantage? We've got you covered.",
+                "content_text": "The gig economy is growing rapidly. How can you leverage it to your advantage? We've got you covered. The gig economy is not just about short-term contracts; it's about a flexible, agile workforce that can help you adapt to changing business needs. We can help you find the right gig workers for your business, whether you need them for a short-term project or a long-term partnership. We also provide a range of services to help you manage your gig workers, including payroll, compliance, and HR.",
+                "hashtags": "#GigEconomy #FutureOfWork #WorkforceTrends #FlexibleWork #HiringRoots",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An abstract image showing a person with multiple hands, each hand holding a different tool, representing the versatility of gig workers. Square aspect ratio."
+            }, {
+                "post_id": "HR090",
+                "week": 23,
+                "date": "2026-02-24",
+                "time_ist": "02:00 PM",
+                "theme": "HR Insights",
+                "caption": "Onboarding is more than just paperwork. A strong first week can improve employee retention by over 80%. Are you getting it right?",
+                "content_text": "The First Week: Your Most Critical Retention Tool\n\nThe onboarding experience sets the tone for an employee's entire journey with your company. A great first week makes new hires feel welcomed, prepared, and excited for their new role.\n\nElements of a world-class onboarding experience:\n\n- **Day 1: The Welcome**: Their desk and equipment should be ready. A welcome kit, a team lunch, and a clear schedule for the week shows you've prepared for their arrival.\n\n- **Structured Learning**: Don't just throw them in the deep end. Provide a structured plan for their first few weeks that mixes self-learning with guided sessions on your company's culture, tools, and processes.\n\n- **Early Connections**: Assign a mentor or 'buddy' from outside their immediate team to help them navigate the social landscape of the company.\n\n- **Clear First Goals**: Set a clear, achievable 30-day goal. This gives them a sense of purpose and allows for an early win.\n\nInvesting in a great onboarding experience is investing in long-term success.",
+                "hashtags": "#Onboarding #EmployeeExperience #HRBestPractices #TalentManagement #NewHire #PeopleFirst",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An image of a silhouetted person being handed a key that unlocks a door labelled 'Success'. The person handing the key is part of a welcoming team. The key and door handle are glowing. 1:1 ratio."
+            }, {
+                "post_id": "HR091",
+                "week": 23,
+                "date": "2026-02-26",
+                "time_ist": "10:00 AM",
+                "theme": "HR Insights",
+                "caption": "The great resignation is here. How can you retain your top talent? We've got you covered.",
+                "content_text": "The great resignation is here. How can you retain your top talent? We've got you covered. The key to retaining top talent is not just about salary; it's about creating a great workplace culture. This means providing a flexible work environment, offering a range of benefits, and creating a culture of continuous learning. Your team should feel valued, supported, and challenged. This will help you retain your top talent and attract new ones.",
+                "hashtags": "#GreatResignation #TalentRetention #WorkplaceCulture #HRBestPractices #HiringRoots",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An abstract image showing a person standing in a doorway, with a glowing light coming from the other side. The person is looking at the glowing light, representing the decision to leave their job. Square aspect ratio."
+            }, {
+                "post_id": "HR092",
+                "week": 23,
+                "date": "2026-02-27",
+                "time_ist": "12:00 PM",
+                "theme": "Hiring Tips / Career Advice",
+                "caption": "Looking for a new job? Your resume is your first impression. Here are three simple tweaks to make a powerful first impression on recruiters.",
+                "content_text": "Looking for a new job? Your resume is your first impression. Here are three simple tweaks to make a powerful first impression on recruiters. First, use a clean and professional layout. Second, use strong action verbs to describe your accomplishments. Third, customize your resume for each job application. This will help you stand out from the crowd and land your dream job.",
+                "hashtags": "#ResumeTips #CareerAdvice #JobSearch #PersonalBranding #ProfessionalDevelopment #CareerGrowth",
+                "image_prompt": "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, An image of a hand holding a resume, with a glowing light coming from the resume. The image represents the power of a great resume. Square aspect ratio."
+            }],
+            "exports": {
+                "csv": "post_id,week,date,time_ist,theme,caption,hashtags\nHR001,1,2025-09-22,11:30 AM,Workforce Trends,\"The future of work in India is hybrid. But how do you build a cohesive culture with a distributed team? Here are three strategies that actually work.\",#HybridWork #FutureOfWork #WorkforceSolutions #HRIndia #EmployeeEngagement #HiringRoots\nHR002,1,2025-09-23,02:00 PM,Service Spotlight,\"Struggling with high-volume hiring? Recruitment Process Outsourcing (RPO) isn't just for large MNCs. Here's how it can transform your talent acquisition.\",#RPO #RecruitmentProcessOutsourcing #TalentAcquisition #HRStrategy #HiringInIndia #StaffingSolutions\nHR003,1,2025-09-25,10:00 AM,HR Insights,\"Onboarding is more than just paperwork. A strong first week can improve employee retention by over 80%. Are you getting it right?\",#Onboarding #EmployeeExperience #HRBestPractices #TalentManagement #NewHire #PeopleFirst\nHR004,1,2025-09-26,12:00 PM,Hiring Tips / Career Advice,\"Your LinkedIn profile is your digital handshake. Here are three simple tweaks to make a powerful first impression on recruiters.\",#LinkedInTips #CareerAdvice #JobSearch #PersonalBranding #ProfessionalDevelopment #CareerGrowth\nHR005,2,2025-09-29,11:30 AM,HR Insights,\"The key to a successful team isn't just hiring the right people, but also knowing when to let go of the wrong ones. How do you handle a difficult employee? Read on to find out more.\",#HRInsights #Management #Leadership #Teamwork #WorkplaceCulture #HRBestPractices\nHR006,2,2025-09-30,02:00 PM,Workforce Trends,\"The rise of AI is changing the workforce forever. How can you prepare your team for the future? We've got you covered.\",#FutureOfWork #AI #WorkforceTrends #Upskilling #LearningAndDevelopment #HiringRoots\nHR007,2,2025-10-02,10:00 AM,Service Spotlight,\"Looking to hire top talent but struggling to find the right fit? Our specialized recruitment services can help you find the best talent for your team.\",#Recruitment #TalentAcquisition #StaffingSolutions #Hiring #HiringRoots\nHR008,2,2025-10-03,12:00 PM,Client Success / Case Study,\"How do you find the right talent for your business in a competitive market? We helped a client find the right fit for their team. Read on to find out more.\",#ClientSuccess #CaseStudy #Recruitment #TalentAcquisition #StaffingSolutions #Hiring #HiringRoots\nHR009,3,2025-10-06,11:30 AM,Workforce Trends,\"The gig economy is growing rapidly. How can you leverage it to your advantage? We've got you covered.\",#GigEconomy #FutureOfWork #WorkforceTrends #FlexibleWork #HiringRoots\nHR010,3,2025-10-07,02:00 PM,Service Spotlight,\"Struggling to find the right talent for your business? Our direct hiring services can help you find the best talent for your team.\",#DirectHiring #Recruitment #TalentAcquisition #StaffingSolutions #Hiring #HiringRoots\nHR011,3,2025-10-09,10:00 AM,HR Insights,\"The great resignation is here. How can you retain your top talent? We've got you covered.\",#GreatResignation #TalentRetention #WorkplaceCulture #HRBestPractices #HiringRoots\nHR012,3,2025-10-10,12:00 PM,Hiring Tips / Career Advice,\"Looking for a new job? Your resume is your first impression. Here are three simple tweaks to make a powerful first impression on recruiters.\",#ResumeTips #CareerAdvice #JobSearch #PersonalBranding #ProfessionalDevelopment #CareerGrowth\nHR013,4,2025-10-13,11:30 AM,HR Insights,\"Employee burnout is at an all-time high. It's not just about long hours; it's about a lack of support. Here's how managers can make a difference.\",#EmployeeWellbeing #Burnout #MentalHealthAtWork #Leadership #ManagementTips #HealthyWorkplace\nHR014,4,2025-10-14,02:00 PM,HR Insights,\"Looking to hire a remote team? We've got you covered. Here's how you can find the best talent for your business, no matter where they are.\",#RemoteWork #Hiring #TalentAcquisition #WorkforceTrends #HiringRoots\nHR015,4,2025-10-16,10:00 AM,Workforce Trends,\"The future of work is not just about technology; it's about people. How can you prepare your team for the future? We've got you covered.\",#FutureOfWork #AI #WorkforceTrends #Upskilling #LearningAndDevelopment #HiringRoots\nHR016,4,2025-10-17,12:00 PM,Service Spotlight,\"The festive season is India's busiest retail period. Is your team ready? Our Temporary Staffing solutions ensure you're never short-handed.\",#TemporaryStaffing #FestiveSeason #RetailIndia #Ecommerce #FlexibleWorkforce #HiringRoots\nHR017,5,2025-10-20,11:30 AM,Hiring Tips / Career Advice,\"Looking for a new job? Your resume is your first impression. Here are three simple tweaks to make a powerful first impression on recruiters.\",#ResumeTips #CareerAdvice #JobSearch #PersonalBranding #ProfessionalDevelopment #CareerGrowth\nHR018,5,2025-10-21,02:00 PM,Client Success / Case Study,\"How do you find the right talent for your business in a competitive market? We helped a client find the right fit for their team. Read on to find out more.\",#ClientSuccess #CaseStudy #Recruitment #TalentAcquisition #StaffingSolutions #Hiring #HiringRoots\nHR019,5,2025-10-23,10:00 AM,HR Insights,\"The great resignation is here. How can you retain your top talent? We've got you covered.\",#GreatResignation #TalentRetention #WorkplaceCulture #HRBestPractices #HiringRoots\nHR020,5,2025-10-24,12:00 PM,Workforce Trends,\"The gig economy is growing rapidly. How can you leverage it to your advantage? We've got you covered.\",#GigEconomy #FutureOfWork #WorkforceTrends #FlexibleWork #HiringRoots\nHR021,6,2025-10-27,11:30 AM,HR Insights,\"Performance reviews are approaching. It's time to shift from a critique to a conversation. Here's how to make year-end reviews truly constructive.\",#PerformanceReview #HRTips #Management #EmployeeDevelopment #Leadership #FeedbackCulture\nHR022,6,2025-10-28,02:00 PM,Service Spotlight,\"The festive season is India's busiest retail period. Is your team ready? Our Temporary Staffing solutions ensure you're never short-handed.\",#TemporaryStaffing #FestiveSeason #RetailIndia #Ecommerce #FlexibleWorkforce #HiringRoots\nHR023,6,2025-10-30,10:00 AM,HR Insights,\"The great resignation is here. How can you retain your top talent? We've got you covered.\",#GreatResignation #TalentRetention #WorkplaceCulture #HRBestPractices #HiringRoots\nHR024,6,2025-10-31,12:00 PM,HR Insights,\"Happy Diwali! May the festival of lights bring prosperity and joy to you and your teams. Let's celebrate the light of knowledge and collaboration.\",#HappyDiwali #Diwali2025 #FestivalOfLights #HiringRoots #WorkplaceCulture #TeamSpirit\nHR025,7,2025-11-03,11:30 AM,Workforce Trends,\"The gig economy is growing rapidly. How can you leverage it to your advantage? We've got you covered.\",#GigEconomy #FutureOfWork #WorkforceTrends #FlexibleWork #HiringRoots\nHR026,7,2025-11-04,02:00 PM,HR Insights,\"Onboarding is more than just paperwork. A strong first week can improve employee retention by over 80%. Are you getting it right?\",#Onboarding #EmployeeExperience #HRBestPractices #TalentManagement #NewHire #PeopleFirst\nHR027,7,2025-11-06,10:00 AM,HR Insights,\"The great resignation is here. How can you retain your top talent? We've got you covered.\",#GreatResignation #TalentRetention #WorkplaceCulture #HRBestPractices #HiringRoots\nHR028,7,2025-11-07,12:00 PM,Hiring Tips / Career Advice,\"Looking for a new job? Your resume is your first impression. Here are three simple tweaks to make a powerful first impression on recruiters.\",#ResumeTips #CareerAdvice #JobSearch #PersonalBranding #ProfessionalDevelopment #CareerGrowth\nHR029,8,2025-11-10,11:30 AM,Workforce Trends,\"The rise of AI is changing the workforce forever. How can you prepare your team for the future? We've got you covered.\",#FutureOfWork #AI #WorkforceTrends #Upskilling #LearningAndDevelopment #HiringRoots\nHR030,8,2025-11-11,02:00 PM,Service Spotlight,\"Looking to hire top talent but struggling to find the right fit? Our specialized recruitment services can help you find the best talent for your team.\",#Recruitment #TalentAcquisition #StaffingSolutions #Hiring #HiringRoots\nHR031,8,2025-11-13,10:00 AM,HR Insights,\"The great resignation is here. How can you retain your top talent? We've got you covered.\",#GreatResignation #TalentRetention #WorkplaceCulture #HRBestPractices #HiringRoots\nHR032,8,2025-11-14,12:00 PM,Hiring Tips / Career Advice,\"Looking for a new job? Your resume is your first impression. Here are three simple tweaks to make a powerful first impression on recruiters.\",#ResumeTips #CareerAdvice #JobSearch #PersonalBranding #ProfessionalDevelopment #CareerGrowth\nHR033,9,2025-11-17,11:30 AM,HR Insights,\"Employee burnout is at an all-time high. It's not just about long hours; it's about a lack of support. Here's how managers can make a difference.\",#EmployeeWellbeing #Burnout #MentalHealthAtWork #Leadership #ManagementTips #HealthyWorkplace\nHR034,9,2025-11-18,02:00 PM,Workforce Trends,\"The gig economy is growing rapidly. How can you leverage it to your advantage? We've got you covered.\",#GigEconomy #FutureOfWork #WorkforceTrends #FlexibleWork #HiringRoots\nHR035,9,2025-11-20,10:00 AM,Service Spotlight,\"Looking to hire top talent but struggling to find the right fit? Our specialized recruitment services can help you find the best talent for your team.\",#Recruitment #TalentAcquisition #StaffingSolutions #Hiring #HiringRoots\nHR036,9,2025-11-21,12:00 PM,Client Success / Case Study,\"How do you find the right talent for your business in a competitive market? We helped a client find the right fit for their team. Read on to find out more.\",#ClientSuccess #CaseStudy #Recruitment #TalentAcquisition #StaffingSolutions #Hiring #HiringRoots\nHR037,10,2025-11-24,11:30 AM,Workforce Trends,\"The future of work in India is hybrid. But how do you build a cohesive culture with a distributed team? Here are three strategies that actually work.\",#HybridWork #FutureOfWork #WorkforceSolutions #HRIndia #EmployeeEngagement #HiringRoots\nHR038,10,2025-11-25,02:00 PM,HR Insights,\"Onboarding is more than just paperwork. A strong first week can improve employee retention by over 80%. Are you getting it right?\",#Onboarding #EmployeeExperience #HRBestPractices #TalentManagement #NewHire #PeopleFirst\nHR039,10,2025-11-27,10:00 AM,Hiring Tips / Career Advice,\"Looking for a new job? Your resume is your first impression. Here are three simple tweaks to make a powerful first impression on recruiters.\",#ResumeTips #CareerAdvice #JobSearch #PersonalBranding #ProfessionalDevelopment #CareerGrowth\nHR040,10,2025-11-28,12:00 PM,Client Success / Case Study,\"How do you find the right talent for your business in a competitive market? We helped a client find the right fit for their team. Read on to find out more.\",#ClientSuccess #CaseStudy #Recruitment #TalentAcquisition #StaffingSolutions #Hiring #HiringRoots\nHR041,11,2025-12-01,11:30 AM,Workforce Trends,\"The rise of AI is changing the workforce forever. How can you prepare your team for the future? We've got you covered.\",#FutureOfWork #AI #WorkforceTrends #Upskilling #LearningAndDevelopment #HiringRoots\nHR042,11,2025-12-02,02:00 PM,Service Spotlight,\"Looking to hire top talent but struggling to find the right fit? Our specialized recruitment services can help you find the best talent for your team.\",#Recruitment #TalentAcquisition #StaffingSolutions #Hiring #HiringRoots\nHR043,11,2025-12-04,10:00 AM,HR Insights,\"The great resignation is here. How can you retain your top talent? We've got you covered.\",#GreatResignation #TalentRetention #WorkplaceCulture #HRBestPractices #HiringRoots\nHR044,11,2025-12-05,12:00 PM,Hiring Tips / Career Advice,\"Looking for a new job? Your resume is your first impression. Here are three simple tweaks to make a powerful first impression on recruiters.\",#ResumeTips #CareerAdvice #JobSearch #PersonalBranding #ProfessionalDevelopment #CareerGrowth\nHR045,12,2025-12-08,11:30 AM,HR Insights,\"Employee burnout is at an all-time high. It's not just about long hours; it's about a lack of support. Here's how managers can make a difference.\",#EmployeeWellbeing #Burnout #MentalHealthAtWork #Leadership #ManagementTips #HealthyWorkplace\nHR046,12,2025-12-09,02:00 PM,Workforce Trends,\"The gig economy is growing rapidly. How can you leverage it to your advantage? We've got you covered.\",#GigEconomy #FutureOfWork #WorkforceTrends #FlexibleWork #HiringRoots\nHR047,12,2025-12-11,10:00 AM,Service Spotlight,\"Looking to hire top talent but struggling to find the right fit? Our specialized recruitment services can help you find the best talent for your team.\",#Recruitment #TalentAcquisition #StaffingSolutions #Hiring #HiringRoots\nHR048,12,2025-12-12,12:00 PM,HR Insights,\"As 2025 comes to a close, we want to extend our heartfelt thanks to our clients, candidates, and partners. Your trust is the foundation of our success. Wishing you a wonderful holiday season!\",#HappyHolidays #YearInReview #ThankYou #Gratitude #HiringRoots #HappyNewYear #SeasonGreetings\nHR049,13,2025-12-15,11:30 AM,HR Insights,\"Happy new year! As we step into 2026, let's make it a year of growth and innovation. What are your resolutions for your team?\",#NewYear #2026 #Growth #Innovation #HRInsights #HiringRoots\nHR050,13,2025-12-16,02:00 PM,HR Insights,\"The great resignation is here. How can you retain your top talent? We've got you covered.\",#GreatResignation #TalentRetention #WorkplaceCulture #HRBestPractices #HiringRoots\nHR051,13,2025-12-18,10:00 AM,Service Spotlight,\"Looking to hire top talent but struggling to find the right fit? Our specialized recruitment services can help you find the best talent for your team.\",#Recruitment #TalentAcquisition #StaffingSolutions #Hiring #HiringRoots\nHR052,13,2025-12-19,12:00 PM,Client Success / Case Study,\"How do you find the right talent for your business in a competitive market? We helped a client find the right fit for their team. Read on to find out more.\",#ClientSuccess #CaseStudy #Recruitment #TalentAcquisition #StaffingSolutions #Hiring #HiringRoots\nHR053,14,2025-12-22,11:30 AM,Workforce Trends,\"The future of work is not just about technology; it's about people. How can you prepare your team for the future? We've got you covered.\",#FutureOfWork #AI #WorkforceTrends #Upskilling #LearningAndDevelopment #HiringRoots\nHR054,14,2025-12-23,02:00 PM,HR Insights,\"Onboarding is more than just paperwork. A strong first week can improve employee retention by over 80%. Are you getting it right?\",#Onboarding #EmployeeExperience #HRBestPractices #TalentManagement #NewHire #PeopleFirst\nHR055,14,2025-12-25,10:00 AM,Hiring Tips / Career Advice,\"Looking for a new job? Your resume is your first impression. Here are three simple tweaks to make a powerful first impression on recruiters.\",#ResumeTips #CareerAdvice #JobSearch #PersonalBranding #ProfessionalDevelopment #CareerGrowth\nHR056,14,2025-12-26,12:00 PM,Client Success / Case Study,\"How do you find the right talent for your business in a competitive market? We helped a client find the right fit for their team. Read on to find out more.\",#ClientSuccess #CaseStudy #Recruitment #TalentAcquisition #StaffingSolutions #Hiring #HiringRoots\nHR057,15,2025-12-29,11:30 AM,Workforce Trends,\"The gig economy is growing rapidly. How can you leverage it to your advantage? We've got you covered.\",#GigEconomy #FutureOfWork #WorkforceTrends #FlexibleWork #HiringRoots\nHR058,15,2025-12-30,02:00 PM,HR Insights,\"Onboarding is more than just paperwork. A strong first week can improve employee retention by over 80%. Are you getting it right?\",#Onboarding #EmployeeExperience #HRBestPractices #TalentManagement #NewHire #PeopleFirst\nHR059,15,2026-01-01,10:00 AM,HR Insights,\"The great resignation is here. How can you retain your top talent? We've got you covered.\",#GreatResignation #TalentRetention #WorkplaceCulture #HRBestPractices #HiringRoots\nHR060,15,2026-01-02,12:00 PM,Hiring Tips / Career Advice,\"Looking for a new job? Your resume is your first impression. Here are three simple tweaks to make a powerful first impression on recruiters.\",#ResumeTips #CareerAdvice #JobSearch #PersonalBranding #ProfessionalDevelopment #CareerGrowth\nHR061,16,2026-01-05,11:30 AM,Workforce Trends,\"The future of work is not just about technology; it's about people. How can you prepare your team for the future? We've got you covered.\",#FutureOfWork #AI #WorkforceTrends #Upskilling #LearningAndDevelopment #HiringRoots\nHR062,16,2026-01-06,02:00 PM,Service Spotlight,\"Struggling to find the right talent for your business? Our direct hiring services can help you find the best talent for your team.\",#DirectHiring #Recruitment #TalentAcquisition #StaffingSolutions #Hiring #HiringRoots\nHR063,16,2026-01-08,10:00 AM,HR Insights,\"The great resignation is here. How can you retain your top talent? We've got you covered.\",#GreatResignation #TalentRetention #WorkplaceCulture #HRBestPractices #HiringRoots\nHR064,16,2026-01-09,12:00 PM,Hiring Tips / Career Advice,\"Looking for a new job? Your resume is your first impression. Here are three simple tweaks to make a powerful first impression on recruiters.\",#ResumeTips #CareerAdvice #JobSearch #PersonalBranding #ProfessionalDevelopment #CareerGrowth\nHR065,17,2026-01-12,11:30 AM,Workforce Trends,\"The gig economy is growing rapidly. How can you leverage it to your advantage? We've got you covered.\",#GigEconomy #FutureOfWork #WorkforceTrends #FlexibleWork #HiringRoots\nHR066,17,2026-01-13,02:00 PM,HR Insights,\"Onboarding is more than just paperwork. A strong first week can improve employee retention by over 80%. Are you getting it right?\",#Onboarding #EmployeeExperience #HRBestPractices #TalentManagement #NewHire #PeopleFirst\nHR067,17,2026-01-15,10:00 AM,HR Insights,\"The great resignation is here. How can you retain your top talent? We've got you covered.\",#GreatResignation #TalentRetention #WorkplaceCulture #HRBestPractices #HiringRoots\nHR068,17,2026-01-16,12:00 PM,Hiring Tips / Career Advice,\"Looking for a new job? Your resume is your first impression. Here are three simple tweaks to make a powerful first impression on recruiters.\",#ResumeTips #CareerAdvice #JobSearch #PersonalBranding #ProfessionalDevelopment #CareerGrowth\nHR069,18,2026-01-19,11:30 AM,Workforce Trends,\"The future of work is not just about technology; it's about people. How can you prepare your team for the future? We've got you covered.\",#FutureOfWork #AI #WorkforceTrends #Upskilling #LearningAndDevelopment #HiringRoots\nHR070,18,2026-01-20,02:00 PM,Service Spotlight,\"Struggling to find the right talent for your business? Our direct hiring services can help you find the best talent for your team.\",#DirectHiring #Recruitment #TalentAcquisition #StaffingSolutions #Hiring #HiringRoots\nHR071,18,2026-01-22,10:00 AM,HR Insights,\"The great resignation is here. How can you retain your top talent? We've got you covered.\",#GreatResignation #TalentRetention #WorkplaceCulture #HRBestPractices #HiringRoots\nHR072,18,2026-01-23,12:00 PM,Client Success / Case Study,\"How do you find the right talent for your business in a competitive market? We helped a client find the right fit for their team. Read on to find out more.\",#ClientSuccess #CaseStudy #Recruitment #TalentAcquisition #StaffingSolutions #Hiring #HiringRoots\nHR073,19,2026-01-26,11:30 AM,HR Insights,\"Employee burnout is at an all-time high. It's not just about long hours; it's about a lack of support. Here's how managers can make a difference.\",#EmployeeWellbeing #Burnout #MentalHealthAtWork #Leadership #ManagementTips #HealthyWorkplace\nHR074,19,2026-01-27,02:00 PM,Workforce Trends,\"The gig economy is growing rapidly. How can you leverage it to your advantage? We've got you covered.\",#GigEconomy #FutureOfWork #WorkforceTrends #FlexibleWork #HiringRoots\nHR075,19,2026-01-29,10:00 AM,Service Spotlight,\"Looking to hire top talent but struggling to find the right fit? Our specialized recruitment services can help you find the best talent for your team.\",#Recruitment #TalentAcquisition #StaffingSolutions #Hiring #HiringRoots\nHR076,19,2026-01-30,12:00 PM,Hiring Tips / Career Advice,\"Looking for a new job? Your resume is your first impression. Here are three simple tweaks to make a powerful first impression on recruiters.\",#ResumeTips #CareerAdvice #JobSearch #PersonalBranding #ProfessionalDevelopment #CareerGrowth\nHR077,20,2026-02-02,11:30 AM,Workforce Trends,\"The future of work is not just about technology; it's about people. How can you prepare your team for the future? We've got you covered.\",#FutureOfWork #AI #WorkforceTrends #Upskilling #LearningAndDevelopment #HiringRoots\nHR078,20,2026-02-03,02:00 PM,HR Insights,\"Onboarding is more than just paperwork. A strong first week can improve employee retention by over 80%. Are you getting it right?\",#Onboarding #EmployeeExperience #HRBestPractices #TalentManagement #NewHire #PeopleFirst\nHR079,20,2026-02-05,10:00 AM,Hiring Tips / Career Advice,\"Looking for a new job? Your resume is your first impression. Here are three simple tweaks to make a powerful first impression on recruiters.\",#ResumeTips #CareerAdvice #JobSearch #PersonalBranding #ProfessionalDevelopment #CareerGrowth\nHR080,20,2026-02-06,12:00 PM,Client Success / Case Study,\"How do you find the right talent for your business in a competitive market? We helped a client find the right fit for their team. Read on to find out more.\",#ClientSuccess #CaseStudy #Recruitment #TalentAcquisition #StaffingSolutions #Hiring #HiringRoots\nHR081,21,2026-02-09,11:30 AM,Workforce Trends,\"The gig economy is growing rapidly. How can you leverage it to your advantage? We've got you covered.\",#GigEconomy #FutureOfWork #WorkforceTrends #FlexibleWork #HiringRoots\nHR082,21,2026-02-10,02:00 PM,HR Insights,\"Onboarding is more than just paperwork. A strong first week can improve employee retention by over 80%. Are you getting it right?\",#Onboarding #EmployeeExperience #HRBestPractices #TalentManagement #NewHire #PeopleFirst\nHR083,21,2026-02-12,10:00 AM,HR Insights,\"The great resignation is here. How can you retain your top talent? We've got you covered.\",#GreatResignation #TalentRetention #WorkplaceCulture #HRBestPractices #HiringRoots\nHR084,21,2026-02-13,12:00 PM,Hiring Tips / Career Advice,\"Looking for a new job? Your resume is your first impression. Here are three simple tweaks to make a powerful first impression on recruiters.\",#ResumeTips #CareerAdvice #JobSearch #PersonalBranding #ProfessionalDevelopment #CareerGrowth\nHR085,22,2026-02-16,11:30 AM,Workforce Trends,\"The future of work is not just about technology; it's about people. How can you prepare your team for the future? We've got you covered.\",#FutureOfWork #AI #WorkforceTrends #Upskilling #LearningAndDevelopment #HiringRoots\nHR086,22,2026-02-17,02:00 PM,Service Spotlight,\"Struggling to find the right talent for your business? Our direct hiring services can help you find the best talent for your team.\",#DirectHiring #Recruitment #TalentAcquisition #StaffingSolutions #Hiring #HiringRoots\nHR087,22,2026-02-19,10:00 AM,HR Insights,\"The great resignation is here. How can you retain your top talent? We've got you covered.\",#GreatResignation #TalentRetention #WorkplaceCulture #HRBestPractices #HiringRoots\nHR088,22,2026-02-20,12:00 PM,Client Success / Case Study,\"How do you find the right talent for your business in a competitive market? We helped a client find the right fit for their team. Read on to find out more.\",#ClientSuccess #CaseStudy #Recruitment #TalentAcquisition #StaffingSolutions #Hiring #HiringRoots\nHR089,23,2026-02-23,11:30 AM,Workforce Trends,\"The gig economy is growing rapidly. How can you leverage it to your advantage? We've got you covered.\",#GigEconomy #FutureOfWork #WorkforceTrends #FlexibleWork #HiringRoots\nHR090,23,2026-02-24,02:00 PM,HR Insights,\"Onboarding is more than just paperwork. A strong first week can improve employee retention by over 80%. Are you getting it right?\",#Onboarding #EmployeeExperience #HRBestPractices #TalentManagement #NewHire #PeopleFirst\nHR091,23,2026-02-26,10:00 AM,HR Insights,\"The great resignation is here. How can you retain your top talent? We've got you covered.\",#GreatResignation #TalentRetention #WorkplaceCulture #HRBestPractices #HiringRoots\nHR092,23,2026-02-27,12:00 PM,Hiring Tips / Career Advice,\"Looking for a new job? Your resume is your first impression. Here are three simple tweaks to make a powerful first impression on recruiters.\",#ResumeTips #CareerAdvice #JobSearch #PersonalBranding #ProfessionalDevelopment #CareerGrowth\n",
+                "markdown": "## LinkedIn Content Strategy & Analysis Report for Hiring Roots\n\n### 1. Competitor Analysis\n\n**Summary:** Analysis of competitor LinkedIn activity (last 60 days) reveals a strong focus on employer branding, market reports, and generic leadership advice. Most posts occur between 10:00 AM and 4:00 PM IST on weekdays. Visuals are typically stock photos or branded graphics. There is a noticeable content gap in practical, India-specific insights into niche staffing solutions like RPO, contract staffing challenges in the hybrid era, and the nuances of exporting Indian talent globally.\n\n**Key Takeaways:**\n- High engagement on posts with data-driven insights.\n- Topical Gaps to own: RPO, specialized tech staffing, future of work in India, global mobility.\n- Anonymized, specific case studies can be a key differentiator.\n\n### 2. Posting Strategy\n\n**Best Posting Times (IST):**\n- **Monday:** 11:30 AM\n- **Tuesday:** 02:00 PM\n- **Thursday:** 10:00 AM\n- **Friday:** 12:00 PM\n\n**Content Mix:**\n- **Service Spotlight:** 25%\n- **HR Insights:** 30%\n- **Workforce Trends:** 25%\n- **Client Success / Case Study:** 10%\n- **Hiring Tips / Career Advice:** 10%"
+            }
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const fullCalendarData = JSON.parse(JSON.stringify(calendarData));
+            const imagePromptPrefix = "hyper realistic 3d model, with green as main color theme and white as secondary color theme, and blurred background which make the focus on the elements in the screen, ";
+
+            fullCalendarData.calendar.forEach(post => {
+                post.image_prompt = imagePromptPrefix + post.image_prompt;
+            });
+            
+            const totalPosts = fullCalendarData.calendar.length;
+            const uniqueThemes = [...new Set(fullCalendarData.calendar.map(p => p.theme))];
+            
+            document.getElementById('kpi-duration').textContent = `${fullCalendarData.meta.duration_weeks} Weeks`;
+            document.getElementById('kpi-total-posts').textContent = totalPosts;
+            document.getElementById('kpi-posts-per-week').textContent = fullCalendarData.meta.posts_per_week;
+            document.getElementById('kpi-themes').textContent = uniqueThemes.length;
+            
+            const themeCounts = fullCalendarData.calendar.reduce((acc, post) => {
+                acc[post.theme] = (acc[post.theme] || 0) + 1;
+                return acc;
+            }, {});
+
+            const themeLabels = Object.keys(themeCounts);
+            const themeData = Object.values(themeCounts);
+            const themeColors = ['#0F9D58', '#004AAD', '#10B981', '#3B82F6', '#64748B'];
+
+            const ctx = document.getElementById('contentMixChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: themeLabels,
+                    datasets: [{
+                        data: themeData,
+                        backgroundColor: themeColors,
+                        borderColor: '#F0F2F5',
+                        borderWidth: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                font: { size: 14, family: 'Inter' }
+                            }
+                        }
+                    }
+                }
+            });
+            
+            const weekFilter = document.getElementById('weekFilter');
+            const themeFilter = document.getElementById('themeFilter');
+            const calendarGrid = document.getElementById('calendar-grid');
+            const resetFiltersBtn = document.getElementById('resetFilters');
+
+            const weeks = [...new Set(fullCalendarData.calendar.map(p => p.week))];
+            weekFilter.innerHTML = '<option value="all">All Weeks</option>' + weeks.map(w => `<option value="${w}">Week ${w}</option>`).join('');
+            themeFilter.innerHTML = '<option value="all">All Themes</option>' + uniqueThemes.map(t => `<option value="${t}">${t}</option>`).join('');
+
+            const renderCalendar = () => {
+                const selectedWeek = weekFilter.value;
+                const selectedTheme = themeFilter.value;
+                calendarGrid.innerHTML = '';
+                
+                const filteredPosts = fullCalendarData.calendar.filter(post => {
+                    const weekMatch = selectedWeek === 'all' || post.week == selectedWeek;
+                    const themeMatch = selectedTheme === 'all' || post.theme === selectedTheme;
+                    return weekMatch && themeMatch;
+                });
+
+                filteredPosts.forEach(post => {
+                    const card = document.createElement('div');
+                    card.className = 'bg-white p-5 rounded-xl shadow-md cursor-pointer hover:shadow-lg hover:-translate-y-1 transition-all duration-300';
+                    card.dataset.postId = post.post_id;
+                    card.innerHTML = `
+                        <div class="flex justify-between items-start">
+                             <p class="text-xs font-bold uppercase tracking-wider ${getThemeColor(post.theme)}">${post.theme}</p>
+                             <p class="text-xs text-gray-500 font-medium">Week ${post.week}</p>
+                        </div>
+                        <p class="font-bold text-lg my-3 text-gray-800">${new Date(post.date + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short' })}</p>
+                        <p class="text-sm text-gray-600">${post.caption}</p>
+                    `;
+                    card.addEventListener('click', () => openModal(post.post_id));
+                    calendarGrid.appendChild(card);
+                });
+            };
+
+            const getThemeColor = (theme) => {
+                const themeColorMap = {
+                    "Service Spotlight": "text-blue-800",
+                    "HR Insights": "text-green-600",
+                    "Workforce Trends": "text-indigo-600",
+                    "Client Success / Case Study": "text-amber-600",
+                    "Hiring Tips / Career Advice": "text-sky-600"
+                };
+                return themeColorMap[theme] || "text-gray-600";
+            };
+
+            weekFilter.addEventListener('change', renderCalendar);
+            themeFilter.addEventListener('change', renderCalendar);
+            resetFiltersBtn.addEventListener('click', () => {
+                weekFilter.value = 'all';
+                themeFilter.value = 'all';
+                renderCalendar();
+            });
+            
+            const modal = document.getElementById('postModal');
+            const closeModalBtn = document.getElementById('closeModal');
+            
+            const openModal = (postId) => {
+                const post = fullCalendarData.calendar.find(p => p.post_id === postId);
+                if (post) {
+                    document.getElementById('modal-theme').textContent = post.theme;
+                    document.getElementById('modal-date').textContent = `${new Date(post.date + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} at ${post.time_ist}`;
+                    document.getElementById('modal-caption').textContent = post.caption;
+                    document.getElementById('modal-content-text').textContent = post.content_text;
+                    document.getElementById('modal-hashtags').textContent = post.hashtags;
+                    document.getElementById('modal-image-prompt').textContent = post.image_prompt;
+                    modal.classList.remove('hidden');
+                }
+            };
+            
+            const closeModal = () => {
+                modal.classList.add('hidden');
+            };
+
+            closeModalBtn.addEventListener('click', closeModal);
+            modal.addEventListener('click', (e) => {
+                if(e.target.id === 'postModal') {
+                    closeModal();
+                }
+            });
+
+            document.getElementById('competitor-analysis-content').innerHTML = `
+                <p>${fullCalendarData.competitor_analysis.summary}</p>
+                <ul class="list-disc list-inside space-y-2 mt-4">
+                    ${fullCalendarData.competitor_analysis.takeaways.map(item => `<li>${item}</li>`).join('')}
+                </ul>`;
+
+            document.getElementById('posting-strategy-content').innerHTML = `
+                <div>
+                    <h4 class="font-semibold text-gray-800">Best Posting Times (IST)</h4>
+                    <ul class="list-disc list-inside">
+                    ${fullCalendarData.posting_strategy.best_times_ist.map(item => `<li><strong>${item.day}:</strong> ${item.time}</li>`).join('')}
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="font-semibold text-gray-800">Content Mix</h4>
+                    <ul class="list-disc list-inside">
+                    ${fullCalendarData.posting_strategy.content_mix_percentage.map(item => `<li><strong>${item.theme}:</strong> ${item.percentage}%</li>`).join('')}
+                    </ul>
+                </div>`;
+            
+            document.getElementById('csv-export').value = fullCalendarData.exports.csv;
+            document.getElementById('markdown-export').value = fullCalendarData.exports.markdown;
+
+            document.querySelectorAll('.copy-btn').forEach(button => {
+                button.addEventListener('click', () => {
+                    const targetId = button.dataset.copyTarget;
+                    const targetTextarea = document.getElementById(targetId);
+                    targetTextarea.select();
+                    document.execCommand('copy');
+                    button.textContent = 'Copied!';
+                    setTimeout(() => button.textContent = `Copy ${targetId.includes('csv') ? 'CSV' : 'Report'}`, 2000);
+                });
+            });
+
+            renderCalendar();
+        });
+    </script>
+
+</body>
+</html>
